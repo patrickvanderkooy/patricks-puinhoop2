@@ -149,6 +149,37 @@
     }
     .option:hover:not(:disabled) { transform: translateY(-3px) scale(1.01); filter: brightness(1.08); }
     .option:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
+    .option-a { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+    .option-b { background: linear-gradient(180deg, #f59e0b, #b45309); }
+    .option-c { background: linear-gradient(180deg, #10b981, #047857); }
+    .option-d { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    .option.correct { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #86efac; }
+    .option.wrong { background: linear-gradient(180deg, #475569, #1e293b); opacity: 0.65; }
+    .option.eliminated { opacity: 0.3; text-decoration: line-through; pointer-events: none; }
+
+    .opt-key {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.7); display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem;
+    }
+
+    .timer-bar-wrap {
+      width: 100%; height: 10px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9); overflow: hidden;
+      margin-bottom: 14px; border: 1px solid rgba(148,163,184,0.2);
+    }
+    .timer-bar-fill {
+      height: 100%; width: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #fbbf24);
+      transition: width 0.9s linear, background 0.3s ease;
+    }
+    .timer-bar-fill.mid { background: linear-gradient(90deg, #fbbf24, #f97316); }
+    .timer-bar-fill.low { background: linear-gradient(90deg, #ef4444, #dc2626); }
+
+    .live-layout { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+    @media (min-width: 900px) {
+      .live-layout { grid-template-columns: minmax(0, 1fr) 310px; }
+    }
 
     .podium {
       display: flex;
@@ -338,18 +369,26 @@
     <section id="viewPlayer" class="hidden">
       <div class="grid-2">
         <div class="card">
-          <h2 style="margin-bottom:10px;">Aanmelden met spelcode</h2>
+          <h2 style="margin-bottom:10px;">Team aanmelden</h2>
           <label for="joinPinInput">Spelcode (zie Host-scherm)</label>
           <input id="joinPinInput" type="text" inputmode="numeric" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.4rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fbbf24;" />
-          <label for="newTeamName">Teamnaam</label>
+          <label for="newTeamName">1. Teamnaam</label>
           <input id="newTeamName" type="text" placeholder="Bijv. De Knettergekke Pinguïns" />
-          <label for="newTeamFirstMember">Jouw naam (optioneel)</label>
-          <input id="newTeamFirstMember" type="text" placeholder="Bijv. Patrick" />
-          <div class="row" style="margin-bottom:14px;">
-            <button id="createTeamBtn" class="btn btn-success btn-full" style="font-size:1.05rem; padding:14px;">✅ Aanmelden voor de quiz</button>
-            <button id="genNamesBtn" class="btn btn-warning btn-full">🎲 Genereer 8 leuke teamnamen</button>
-          </div>
+          <button id="genNamesBtn" class="btn btn-warning btn-full" style="margin-bottom:10px;">🎲 Genereer 8 leuke teamnamen</button>
           <div id="suggestionsWrap"></div>
+
+          <label for="newTeamFirstMember" style="margin-top:8px;">2. Teamcaptain (jij)</label>
+          <input id="newTeamFirstMember" type="text" placeholder="Naam van de captain" />
+
+          <label style="margin-top:4px;">3. Overige teamleden (optioneel)</label>
+          <div class="grid-2" style="gap:8px; margin-bottom:6px;">
+            <input id="newTeamMember2" type="text" placeholder="Teamlid 2" style="margin-bottom:0;" />
+            <input id="newTeamMember3" type="text" placeholder="Teamlid 3" style="margin-bottom:0;" />
+            <input id="newTeamMember4" type="text" placeholder="Teamlid 4" style="margin-bottom:0;" />
+            <input id="newTeamMember5" type="text" placeholder="Teamlid 5" style="margin-bottom:0;" />
+          </div>
+
+          <button id="createTeamBtn" class="btn btn-success btn-full" style="font-size:1.05rem; padding:14px; margin-top:10px;">✅ Aanmelden voor de quiz</button>
         </div>
 
         <div class="card">
@@ -358,13 +397,9 @@
             <span id="teamCountBadge" class="badge">0 teams</span>
           </div>
           <div id="playerTeamsList"></div>
-          <hr style="border:none; border-top:1px solid rgba(148,163,184,0.2); margin:16px 0;" />
-          <h3 style="margin-bottom:8px; font-size:1rem;">Extra lid toevoegen</h3>
-          <label for="memberTeamSelect">Kies team</label>
-          <select id="memberTeamSelect"></select>
-          <label for="newMemberName">Naam teamlid</label>
-          <input id="newMemberName" type="text" placeholder="Naam (Enter om toe te voegen)" />
-          <button id="addMemberBtn" class="btn btn-ghost btn-full">+ Lid toevoegen (max. 5)</button>
+          <button id="playerGoLiveBtn" class="btn btn-primary btn-full" style="font-size:1.05rem; padding:14px; margin-top:14px;">
+            🎬 Naar de Live Quiz →
+          </button>
         </div>
       </div>
     </section>
@@ -1048,6 +1083,12 @@
         on('homeHostBtn', 'click', () => setView('lobby'));
         on('homePlayerBtn', 'click', () => setView('player'));
         on('homeAdminBtn', 'click', () => setView('admin'));
+        on('playerGoLiveBtn', 'click', () => {
+          state.roundBreak = false;
+          setView('live');
+          SFX.start();
+          startTimer();
+        });
 
         on('newPinBtn', 'click', async () => {
           state.pin = String(Math.floor(1000 + Math.random() * 9000));
@@ -1156,6 +1197,13 @@
           const name = nameInput ? nameInput.value.trim() : '';
           if (!name) return showToast('Vul eerst een teamnaam in.', true);
           const firstMember = memberInput ? memberInput.value.trim() : '';
+          const members = [];
+          if (firstMember) members.push(`${firstMember} (C)`);
+          [2, 3, 4, 5].forEach((n) => {
+            const el = document.getElementById('newTeamMember' + n);
+            const val = el ? el.value.trim() : '';
+            if (val) members.push(val);
+          });
 
           if (btn) {
             btn.disabled = true;
@@ -1166,7 +1214,7 @@
             id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
             name,
             score: 0,
-            members: firstMember ? [firstMember] : [],
+            members,
             jokers: { fifty: true, double: true }
           };
 
@@ -1208,6 +1256,10 @@
           state.activeTeamIndex = state.teams.length - 1;
           if (nameInput) nameInput.value = '';
           if (memberInput) memberInput.value = '';
+          [2, 3, 4, 5].forEach((n) => {
+            const el = document.getElementById('newTeamMember' + n);
+            if (el) el.value = '';
+          });
           SFX.join();
           renderAll();
           if (savedToCloud) {
@@ -1217,31 +1269,6 @@
           }
         });
 
-        async function addMember() {
-          const selEl = document.getElementById('memberTeamSelect');
-          const idx = selEl && selEl.value !== '' ? Number(selEl.value) : state.activeTeamIndex;
-          const input = document.getElementById('newMemberName');
-          const member = input.value.trim();
-          const team = state.teams[idx];
-          if (!team) return showToast('Meld eerst een team aan of klik op een teamnaam.', true);
-          if (!member) return showToast('Vul een naam voor het teamlid in.', true);
-          if (!Array.isArray(team.members)) team.members = [];
-          if (team.members.length >= 5) return showToast('Maximaal 5 leden per team.', true);
-          team.members.push(member);
-          state.activeTeamIndex = idx;
-          if (sb) {
-            try {
-              const { error } = await sb.from('teams').update({ members: team.members }).eq('id', team.id);
-              if (error) showToast('Supabase melding bij lid toevoegen: ' + error.message, true);
-            } catch (e) {}
-          }
-          input.value = '';
-          SFX.join();
-          renderAll();
-          showToast(`${member} toegevoegd aan ${team.name}!`);
-        }
-        on('addMemberBtn', 'click', addMember);
-        on('newMemberName', 'keydown', (e) => { if (e.key === 'Enter') addMember(); });
         on('playerTeamsList', 'click', (e) => {
           const btn = e.target.closest('[data-select-team]');
           if (!btn) return;
