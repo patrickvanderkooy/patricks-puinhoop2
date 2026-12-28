@@ -478,9 +478,13 @@
             <div><label for="editOpt2">Optie C</label><input id="editOpt2" type="text" /></div>
             <div><label for="editOpt3">Optie D</label><input id="editOpt3" type="text" /></div>
           </div>
-
-          <label for="editPhoto">Foto-URL (optioneel)</label>
+          <label for="editPhoto">Foto-URL (optioneel) of kies vanaf je PC</label>
           <input id="editPhoto" type="url" placeholder="https://voorbeeld.nl/foto.jpg" />
+          <div class="row" style="margin-bottom:10px;">
+            <input id="editPhotoFile" type="file" accept="image/*" style="display:none;" />
+            <button id="editPhotoUploadBtn" type="button" class="btn btn-warning">📁 Kies foto van PC</button>
+            <button id="editPhotoClearBtn" type="button" class="btn btn-ghost">✕ Verwijder foto</button>
+          </div>
           <img id="editPhotoPreview" class="live-photo hidden" alt="Voorbeeld foto" />
 
           <label for="editExplanation">Toelichting bij juiste antwoord (verschijnt bij onthullen)</label>
@@ -614,46 +618,44 @@
           { prompt: 'Uit welk land komt ABBA?', options: ['Noorwegen', 'Zweden', 'Denemarken', 'Finland'], correctIndex: 1, explanation: 'ABBA komt uit Stockholm, Zweden.' },
           { prompt: 'Welk instrument heeft 88 toetsen?', options: ['Accordeon', 'Piano', 'Xylofoon', 'Harp'], correctIndex: 1, explanation: 'Een moderne piano heeft 52 witte en 36 zwarte toetsen.' }
         ],
-        on('createTeamBtn', 'click', () => {
-          const pinInput = document.getElementById('joinPinInput');
-          const pinVal = (pinInput && pinInput.value ? pinInput.value : '').trim() || state.pin;
-          if (!pinVal) return showToast('Vul eerst de spelcode in.', true);
-          const nameInput = document.getElementById('newTeamName');
-          const name = (nameInput && nameInput.value ? nameInput.value : '').trim();
-          if (!name) return showToast('Vul eerst een teamnaam in.', true);
-          const memberIds = ['captainName', 'member2', 'member3', 'member4', 'member5'];
-          const members = memberIds
-            .map((id) => {
-              const el = document.getElementById(id);
-              return (el && el.value ? el.value : '').trim();
-            })
-            .filter(Boolean);
-          state.pin = pinVal;
-          const team = {
-            id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-            name,
-            score: 0,
-            members,
-            jokers: { fifty: true, double: true }
-          };
-          state.teams.push(team);
-          state.activeTeamIndex = state.teams.length - 1;
-          if (nameInput) nameInput.value = '';
-          memberIds.forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) el.value = '';
-          });
-          SFX.join();
-          saveState();
-          renderAll();
-          showToast(`Team "${name}" is aangemeld!`);
-          // Synchroniseer op de achtergrond met Supabase zodat de knop altijd direct reageert
-          try {
-            subscribeRoom(state.pin);
-            saveTeamToDb(team);
-            fetchRoomState(state.pin);
-          } catch (e) {}
-        });
+        YouTube: [
+          { prompt: 'Welke kleur heeft het YouTube-logo?', options: ['Blauw', 'Groen', 'Rood', 'Geel'], correctIndex: 2, explanation: 'Het bekende afspeelknop-logo is rood.' },
+          { prompt: 'Wat betekent "GG" in gaming?', options: ['Good Game', 'Go Go', 'Great Goal', 'Get Good'], correctIndex: 0, explanation: 'GG is de sportieve groet na een potje.' },
+          { prompt: 'In welk spel bouw je met blokjes en pas je op voor Creepers?', options: ['Fortnite', 'Roblox', 'Minecraft', 'FIFA'], correctIndex: 2, explanation: 'Minecraft is het bestverkochte spel ooit.' },
+          { prompt: 'Hoe heet de gele muis uit Pokémon?', options: ['Eevee', 'Pikachu', 'Meowth', 'Squirtle'], correctIndex: 1, explanation: 'Pikachu is de mascotte van Pokémon.' }
+        ],
+        'Film & TV': [
+          { prompt: 'Hoe heet de leeuwenwelp in The Lion King?', options: ['Mufasa', 'Simba', 'Scar', 'Timon'], correctIndex: 1, explanation: 'Simba betekent "leeuw" in het Swahili.' },
+          { prompt: 'Welke toverschool bezoekt Harry Potter?', options: ['Zweinstein', 'Narnia', 'Mordor', 'Wakanda'], correctIndex: 0, explanation: 'In het Engels heet deze school Hogwarts.' },
+          { prompt: 'Hoe heet de sneeuwpop in Frozen?', options: ['Sven', 'Olaf', 'Kristoff', 'Hans'], correctIndex: 1, explanation: 'Olaf houdt van warme knuffels!' },
+          { prompt: 'Welke kleur heeft het lichtzwaard van Yoda?', options: ['Rood', 'Blauw', 'Groen', 'Paars'], correctIndex: 2, explanation: 'Yoda vecht met een groen lichtzwaard.' }
+        ],
+        Algemeen: [
+          { prompt: 'Wat is de hoofdstad van Nederland?', options: ['Rotterdam', 'Den Haag', 'Amsterdam', 'Utrecht'], correctIndex: 2, explanation: 'Amsterdam is de hoofdstad; Den Haag is de regeringszetel.' },
+          { prompt: 'Hoeveel dagen heeft een schrikkeljaar?', options: ['364', '365', '366', '367'], correctIndex: 2, explanation: 'Elke 4 jaar komt 29 februari erbij.' },
+          { prompt: 'Welke kleur krijg je als je geel en blauw mengt?', options: ['Paars', 'Groen', 'Oranje', 'Bruin'], correctIndex: 1, explanation: 'Geel + blauw = groen!' },
+          { prompt: 'Hoeveel maanden heeft een jaar?', options: ['10', '11', '12', '13'], correctIndex: 2, explanation: 'Van januari tot en met december: 12 maanden.' }
+        ]
+      };
+
+      function buildDefaultQuestions() {
+        const counts = { Familieronde: 11, 'Natuur NL': 11, Muziek: 11, YouTube: 10, 'Film & TV': 10, Algemeen: 10 };
+        const out = [];
+        ORDERED_ROUNDS.forEach((round) => {
+          const pool = ALT_QUESTIONS[round] || ALT_QUESTIONS.Algemeen;
+          for (let i = 0; i < counts[round]; i++) {
+            const base = pool[i % pool.length];
+            out.push({
+              id: `${round}_${i + 1}`,
+              round,
+              prompt: i < pool.length ? base.prompt : `${base.prompt} (${i + 1})`,
+              options: [...base.options],
+              correctIndex: base.correctIndex,
+              explanation: base.explanation || '',
+              photoUrl: '',
+              points: 10,
+              audioUrl: ''
+            });
           }
         });
         return out;
@@ -1275,24 +1277,19 @@
           showToast('De quiz is gestart!');
         });
 
-        on('genNamesBtn', 'click', () => {
-          const wrap = document.getElementById('suggestionsWrap');
-          wrap.innerHTML = generateNames().map((s) => `<button data-sugg="${s.emoji} ${s.name}" class="suggestion">${s.emoji} ${s.name}</button>`).join('');
-        });
-        on('suggestionsWrap', 'click', (e) => {
-          const btn = e.target.closest('[data-sugg]');
-          if (!btn) return;
-          document.getElementById('newTeamName').value = btn.dataset.sugg;
-          SFX.click();
-        });
-
-        on('createTeamBtn', 'click', async () => {
-          const pinVal = (document.getElementById('joinPinInput').value || '').trim();
+        on('createTeamBtn', 'click', () => {
+          const pinInput = document.getElementById('joinPinInput');
+          const pinVal = (pinInput && pinInput.value ? pinInput.value : '').trim() || state.pin;
           if (!pinVal) return showToast('Vul eerst de spelcode in.', true);
-          const name = (document.getElementById('newTeamName').value || '').trim();
+          const nameInput = document.getElementById('newTeamName');
+          const name = (nameInput && nameInput.value ? nameInput.value : '').trim();
           if (!name) return showToast('Vul eerst een teamnaam in.', true);
-          const members = ['captainName', 'member2', 'member3', 'member4', 'member5']
-            .map((id) => (document.getElementById(id).value || '').trim())
+          const memberIds = ['captainName', 'member2', 'member3', 'member4', 'member5'];
+          const members = memberIds
+            .map((id) => {
+              const el = document.getElementById(id);
+              return (el && el.value ? el.value : '').trim();
+            })
             .filter(Boolean);
           state.pin = pinVal;
           const team = {
@@ -1304,52 +1301,65 @@
           };
           state.teams.push(team);
           state.activeTeamIndex = state.teams.length - 1;
-          subscribeRoom(state.pin);
-          await saveTeamToDb(team);
-          await fetchRoomState(state.pin);
+          if (nameInput) nameInput.value = '';
+          memberIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
           SFX.join();
           saveState();
           renderAll();
-          showToast(`Team "${name}" is aangemeld!`);
+          saveTeamToDb(team).catch(() => {});
+          showToast(`Team "${name}" aangemeld!`);
         });
 
-        on('playerGoLiveBtn', 'click', () => {
-          if (state.roomStatus !== 'playing' && state.roomStatus !== 'revealed') {
-            return showToast('Even wachten tot de host op Start drukt.', true);
+        on('editPhotoUploadBtn', 'click', () => {
+          const fileInput = document.getElementById('editPhotoFile');
+          if (fileInput) fileInput.click();
+        });
+        on('editPhotoFile', 'change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (!file.type.startsWith('image/')) {
+            return showToast('Kies een geldig afbeeldingsbestand (JPG, PNG, etc.).', true);
           }
-          setView('live');
-          startTimer();
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = reader.result;
+            const photoInput = document.getElementById('editPhoto');
+            const preview = document.getElementById('editPhotoPreview');
+            if (photoInput) photoInput.value = dataUrl;
+            if (preview) {
+              preview.src = dataUrl;
+              preview.classList.remove('hidden');
+            }
+            const q = state.questions[state.adminIndex];
+            if (q) {
+              q.photoUrl = dataUrl;
+              saveState();
+            }
+            SFX.click();
+            showToast('Foto van PC toegevoegd!');
+          };
+          reader.readAsDataURL(file);
         });
-
-        // BEHEERDER
-        on('adminRoundTabs', 'click', (e) => {
-          const btn = e.target.closest('[data-round-tab]');
-          if (!btn) return;
-          state.adminFilterRound = btn.dataset.roundTab;
-          const indices = getFilteredAdminIndices();
-          if (indices.length) state.adminIndex = indices[0];
-          SFX.click();
-          renderAdmin();
-        });
-        on('adminQuestionList', 'click', (e) => {
-          const btn = e.target.closest('[data-q-idx]');
-          if (!btn) return;
-          state.adminIndex = Number(btn.dataset.qIdx);
-          SFX.click();
-          renderAdmin();
-        });
-        on('editAltQuestion', 'change', (e) => {
-          const val = e.target.value;
-          if (val === '') return;
+        on('editPhotoClearBtn', 'click', () => {
+          const photoInput = document.getElementById('editPhoto');
+          const fileInput = document.getElementById('editPhotoFile');
+          const preview = document.getElementById('editPhotoPreview');
+          if (photoInput) photoInput.value = '';
+          if (fileInput) fileInput.value = '';
+          if (preview) {
+            preview.src = '';
+            preview.classList.add('hidden');
+          }
           const q = state.questions[state.adminIndex];
-          if (!q) return;
-          const alt = (ALT_QUESTIONS[q.round] || ALT_QUESTIONS.Algemeen)[Number(val)];
-          if (!alt) return;
-          document.getElementById('editPrompt').value = alt.prompt;
-          [0, 1, 2, 3].forEach((i) => { document.getElementById('editOpt' + i).value = alt.options[i] || ''; });
-          document.getElementById('editCorrect').value = String(alt.correctIndex);
-          document.getElementById('editExplanation').value = alt.explanation || '';
+          if (q) {
+            q.photoUrl = '';
+            saveState();
+          }
           SFX.click();
+          showToast('Foto verwijderd.');
         });
         on('addQuestionBtn', 'click', () => {
           const round = state.adminFilterRound === 'Alle rondes' ? ORDERED_ROUNDS[0] : state.adminFilterRound;
