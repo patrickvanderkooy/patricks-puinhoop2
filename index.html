@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Patrick's Puinhoop — 3D Vice City Edition v2.2</title>
+  <title>Patrick's Puinhoop — 3D Vice City Edition v2.3</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -18,6 +18,9 @@
       overflow-x: hidden;
     }
 
+    body.tv-mode header { display: none; }
+    body.tv-mode .app { max-width: 1400px; padding-top: 12px; }
+
     #bg3d {
       position: fixed;
       inset: 0;
@@ -30,7 +33,7 @@
     .app {
       position: relative;
       z-index: 1;
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       padding: 20px 16px 64px;
     }
@@ -42,6 +45,15 @@
       border: 1px solid rgba(236, 72, 153, 0.55);
       color: #f8fafc; font-size: 1.2rem; cursor: pointer;
       box-shadow: 0 0 18px rgba(236, 72, 153, 0.35);
+    }
+
+    .tv-btn {
+      position: fixed; top: 14px; right: 68px; z-index: 1000;
+      height: 46px; padding: 0 14px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      color: #cffafe; font-size: 0.85rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
     }
 
     .audio-banner {
@@ -75,7 +87,7 @@
     }
 
     .card {
-      background: linear-gradient(145deg, rgba(20, 12, 42, 0.82), rgba(9, 6, 24, 0.9));
+      background: linear-gradient(145deg, rgba(20, 12, 42, 0.84), rgba(9, 6, 24, 0.92));
       border-radius: 20px;
       padding: 20px;
       margin-bottom: 14px;
@@ -140,12 +152,13 @@
 
     .option {
       display: flex; align-items: center; gap: 10px; width: 100%;
-      padding: 14px; border-radius: 12px; cursor: pointer;
+      padding: 16px 14px; border-radius: 12px; cursor: pointer;
       border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #ffffff; text-align: left; font-size: 0.98rem; font-weight: 700;
-      transition: transform 0.12s ease;
+      color: #ffffff; text-align: left; font-size: 1.02rem; font-weight: 700;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
     .option:hover:not(:disabled) { transform: translateY(-2px); }
+    .option.selected { outline: 3px solid #fbbf24; box-shadow: 0 0 22px rgba(251, 191, 36, 0.55); }
     .option-a { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
     .option-b { background: linear-gradient(180deg, #f59e0b, #b45309); }
     .option-c { background: linear-gradient(180deg, #10b981, #047857); }
@@ -155,9 +168,9 @@
     .option.eliminated { opacity: 0.28; text-decoration: line-through; pointer-events: none; }
 
     .opt-key {
-      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
       background: rgba(15, 23, 42, 0.72); display: inline-flex;
-      align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem;
+      align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;
     }
 
     .timer-bar-wrap {
@@ -177,6 +190,7 @@
     @media (min-width: 900px) {
       .live-layout { grid-template-columns: minmax(0, 1fr) 310px; }
     }
+    .live-layout.player-only { grid-template-columns: 1fr !important; max-width: 720px; margin: 0 auto; }
 
     .admin-layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
     @media (min-width: 900px) {
@@ -308,26 +322,40 @@
       line-height: 1.45;
     }
 
+    .wait-box {
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.55);
+      color: #dbeafe;
+      font-weight: 700;
+      text-align: center;
+    }
+
     .live-photo {
       display: block;
       max-width: 100%;
-      max-height: 280px;
+      max-height: 46vh;
       margin: 0 auto 14px;
       border-radius: 14px;
-      border: 1px solid rgba(192,132,252,0.35);
-      object-fit: cover;
+      border: 1px solid rgba(192,132,252,0.4);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.35);
     }
   </style>
 </head>
 <body>
   <canvas id="bg3d"></canvas>
+  <button id="tvModeBtn" class="tv-btn" title="TV-modus (F)">📺 TV-modus</button>
   <button id="muteBtn" class="mute-btn" title="Geluid aan/uit">🔊</button>
   <button id="audioUnlockBanner" class="audio-banner">🔊 Tik voor geluid</button>
 
   <main class="app">
     <header>
       <h1 class="title">Patrick's Puinhoop</h1>
-      <p class="subtitle">Live Pubquiz · 3D Vice City &amp; Podium · <strong style="color:#34d399;">v2.2</strong></p>
+      <p class="subtitle">Live Pubquiz · TV (Host) &amp; Telefoons · <strong style="color:#34d399;">v2.3</strong></p>
       <nav class="nav-bar">
         <button id="navHome" class="btn btn-ghost">🏠 Start</button>
         <button id="navPlayer" class="btn btn-ghost">👥 Deelnemer</button>
@@ -342,27 +370,27 @@
     <!-- HOME -->
     <section id="viewHome" class="card">
       <h2 style="text-align:center; margin-bottom:6px; font-size:1.5rem;">Wie ben jij?</h2>
-      <p style="text-align:center; color:#cbd5e1; margin-bottom:18px; font-size:0.92rem;">Kies hieronder om te beginnen — lekker overzichtelijk.</p>
+      <p style="text-align:center; color:#cbd5e1; margin-bottom:18px; font-size:0.92rem;">Kies hieronder om te beginnen — laptop op de TV is Host, telefoons zijn Deelnemer.</p>
       <div class="grid-2" style="margin-bottom:14px;">
         <button id="homeHostBtn" class="btn btn-warning" style="padding:26px 18px; font-size:1.15rem;">
-          <div style="font-size:2rem; margin-bottom:6px;">🎮</div>
-          <div>Ik ben Host</div>
-          <div style="font-size:0.82rem; font-weight:600; opacity:0.85; margin-top:4px;">Toon spelcode &amp; start de quiz</div>
+          <div style="font-size:2rem; margin-bottom:6px;">📺</div>
+          <div>Ik ben Host (Laptop / TV)</div>
+          <div style="font-size:0.82rem; font-weight:600; opacity:0.85; margin-top:4px;">Toon spelcode, HD-foto's &amp; scorebord</div>
         </button>
         <button id="homePlayerBtn" class="btn btn-primary" style="padding:26px 18px; font-size:1.15rem;">
           <div style="font-size:2rem; margin-bottom:6px;">📱</div>
-          <div>Ik ben Deelnemer</div>
-          <div style="font-size:0.82rem; font-weight:600; opacity:0.9; margin-top:4px;">Meld je team aan met de spelcode</div>
+          <div>Ik ben Deelnemer (Telefoon)</div>
+          <div style="font-size:0.82rem; font-weight:600; opacity:0.9; margin-top:4px;">Alleen vraag + A/B/C/D antwoorden</div>
         </button>
       </div>
       <div style="text-align:center;">
-        <button id="homeAdminBtn" class="btn btn-ghost">🛠️ Vragen beheren (Host)</button>
+        <button id="homeAdminBtn" class="btn btn-ghost">🛠️ Vragen &amp; HD-foto's beheren (Host)</button>
       </div>
     </section>
 
     <!-- LOBBY -->
     <section id="viewLobby" class="hidden card" style="text-align:center;">
-      <span class="badge">Host Lobby · Live Supabase-sync</span>
+      <span class="badge">Host Lobby · TV-scherm</span>
       <h2 style="margin-top:10px; font-size:1.6rem;">Meld je aan met deze spelcode</h2>
       <div id="lobbyPinCode" class="lobby-code">4829</div>
       <p style="color:#cbd5e1; font-size:0.9rem; margin-bottom:10px;">
@@ -384,7 +412,7 @@
       <div class="grid-2">
         <div class="card">
           <h2 style="margin-bottom:10px;">Team aanmelden</h2>
-          <label for="joinPinInput">Spelcode (zie Host Lobby)</label>
+          <label for="joinPinInput">Spelcode (zie TV-scherm)</label>
           <input id="joinPinInput" type="text" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.3rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fbbf24;" />
           <label for="newTeamName">Teamnaam</label>
           <input id="newTeamName" type="text" placeholder="Bijv. De Knettergekke Pinguïns" />
@@ -421,11 +449,14 @@
       <div class="card" style="padding:16px 20px;">
         <div class="row between" style="margin-bottom:10px;">
           <div>
-            <h2>Vragenoverzicht per ronde</h2>
-            <div style="font-size:0.8rem; color:#cbd5e1;">Bewerk vragen, voeg foto's &amp; toelichtingen toe, of voeg nieuwe vragen toe.</div>
+            <h2>Vragen &amp; HD-foto's beheren (Host / TV)</h2>
+            <div style="font-size:0.8rem; color:#cbd5e1;">Foto's van je PC worden in hoge resolutie opgeslagen in <strong>IndexedDB</strong> (alleen op deze laptop voor op de TV).</div>
           </div>
           <div class="row">
-            <button id="addQuestionBtn" class="btn btn-success">+ Vraag toevoegen</button>
+            <button id="addQuestionBtn" class="btn btn-success">+ Vraag</button>
+            <button id="exportBackupBtn" class="btn btn-ghost">📥 Export backup</button>
+            <input id="importBackupFile" type="file" accept=".json,application/json" style="display:none;" />
+            <button id="importBackupBtn" class="btn btn-ghost">📤 Import backup</button>
             <button id="resetAllBtn" class="btn btn-danger">Reset alles</button>
           </div>
         </div>
@@ -478,17 +509,19 @@
             <div><label for="editOpt2">Optie C</label><input id="editOpt2" type="text" /></div>
             <div><label for="editOpt3">Optie D</label><input id="editOpt3" type="text" /></div>
           </div>
-          <label for="editPhoto">Foto-URL (optioneel) of kies vanaf je PC</label>
-          <input id="editPhoto" type="url" placeholder="https://voorbeeld.nl/foto.jpg" />
+
+          <label for="editPhoto">HD Foto (alleen zichtbaar op Host/TV) — URL of kies vanaf je PC</label>
+          <input id="editPhoto" type="url" placeholder="https://voorbeeld.nl/foto.jpg (of gebruik de knop hieronder)" />
           <div class="row" style="margin-bottom:10px;">
             <input id="editPhotoFile" type="file" accept="image/*" style="display:none;" />
-            <button id="editPhotoUploadBtn" type="button" class="btn btn-warning">📁 Kies foto van PC</button>
+            <button id="editPhotoUploadBtn" type="button" class="btn btn-warning">📁 Kies HD-foto van PC</button>
             <button id="editPhotoClearBtn" type="button" class="btn btn-ghost">✕ Verwijder foto</button>
+            <span id="editPhotoStatus" style="font-size:0.78rem; color:#94a3b8;"></span>
           </div>
           <img id="editPhotoPreview" class="live-photo hidden" alt="Voorbeeld foto" />
 
-          <label for="editExplanation">Toelichting bij juiste antwoord (verschijnt bij onthullen)</label>
-          <textarea id="editExplanation" rows="2" placeholder="Korte uitleg die op alle schermen verschijnt na onthullen..."></textarea>
+          <label for="editExplanation">Toelichting bij juiste antwoord (verschijnt bij onthullen op de TV)</label>
+          <textarea id="editExplanation" rows="2" placeholder="Korte uitleg die verschijnt na onthullen..."></textarea>
 
           <label for="editAudio">Audio-URL of Spotify-link (Muziekronde — optioneel)</label>
           <input id="editAudio" type="url" placeholder="https://open.spotify.com/track/... of .mp3" />
@@ -509,12 +542,12 @@
 
     <!-- LIVE QUIZ -->
     <section id="viewLive" class="hidden">
-      <div class="live-layout">
+      <div id="liveLayoutWrap" class="live-layout">
         <div class="card">
           <div class="row between" style="margin-bottom:10px;">
             <div class="row">
               <span id="liveRoundBadge" class="badge">Ronde</span>
-              <span id="liveProgress" style="font-size:0.85rem; color:#cbd5e1;">Vraag 1 / 30</span>
+              <span id="liveProgress" style="font-size:0.85rem; color:#cbd5e1;">Vraag 1 / 63</span>
               <span id="livePointsBadge" class="badge" style="background:rgba(16,185,129,0.2); border-color:#34d399; color:#a7f3d0;">10 pt</span>
               <span id="liveAnsweredBadge" class="badge" style="background:rgba(59,130,246,0.2); border-color:#60a5fa; color:#bfdbfe;">0 / 0 geantwoord</span>
             </div>
@@ -529,12 +562,16 @@
             <div id="liveTimerBar" class="timer-bar-fill"></div>
           </div>
 
-          <p id="playerSyncHint" class="hidden" style="font-size:0.82rem; color:#93c5fd; margin-bottom:10px;">
-            📡 Host-gestuurd · jouw scherm volgt automatisch zodra de host onthult of doorgaat.
+          <p id="playerSyncHint" class="hidden" style="font-size:0.84rem; color:#93c5fd; margin-bottom:10px; text-align:center;">
+            📱 Foto's &amp; scorebord staan op de TV · kies hieronder jouw antwoord.
           </p>
 
-          <h2 id="livePrompt" style="font-size:1.38rem; line-height:1.4; margin-bottom:14px;">Vraag</h2>
-          <img id="livePhoto" class="live-photo hidden" alt="Vraag foto" />
+          <div id="playerWaitBox" class="wait-box hidden">
+            ✅ Antwoord opgeslagen! Kijk op de TV en wacht tot de host onthult...
+          </div>
+
+          <h2 id="livePrompt" style="font-size:1.45rem; line-height:1.4; margin-bottom:14px;">Vraag</h2>
+          <img id="livePhoto" class="live-photo hidden" alt="Vraag foto (TV)" />
 
           <div id="liveAudioBox" class="hidden" style="text-align:center; margin-bottom:14px;">
             <button id="playAudioBtn" class="btn btn-success" style="padding:12px 26px;">▶ Play</button>
@@ -553,9 +590,9 @@
           </div>
         </div>
 
-        <aside class="card">
+        <aside id="liveScoreAside" class="card">
           <div class="row between" style="margin-bottom:10px;">
-            <h3>Scorebord</h3>
+            <h3>Scorebord (TV)</h3>
             <span style="font-size:0.78rem; color:#cbd5e1;">Klik team</span>
           </div>
           <div id="scoreboardList"></div>
@@ -589,6 +626,81 @@
         }
       } catch (e) {}
 
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // --- INDEXEDDB VOOR HD-FOTO'S OP DE HOST-LAPTOP ---
+      const PHOTO_DB_NAME = 'puinhoop_photos_v1';
+      const PHOTO_STORE = 'photos';
+      const photoCache = new Map();
+      let photoDbPromise = null;
+
+      function openPhotoDb() {
+        if (photoDbPromise) return photoDbPromise;
+        photoDbPromise = new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(PHOTO_DB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(PHOTO_STORE)) {
+                db.createObjectStore(PHOTO_STORE);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return photoDbPromise;
+      }
+
+      async function savePhotoBlob(qId, dataUrl) {
+        photoCache.set(qId, dataUrl);
+        const db = await openPhotoDb();
+        if (!db) return;
+        return new Promise((resolve) => {
+          const tx = db.transaction(PHOTO_STORE, 'readwrite');
+          tx.objectStore(PHOTO_STORE).put(dataUrl, qId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      async function deletePhotoBlob(qId) {
+        photoCache.delete(qId);
+        const db = await openPhotoDb();
+        if (!db) return;
+        return new Promise((resolve) => {
+          const tx = db.transaction(PHOTO_STORE, 'readwrite');
+          tx.objectStore(PHOTO_STORE).delete(qId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      async function loadPhotoBlob(qId) {
+        if (photoCache.has(qId)) return photoCache.get(qId);
+        const db = await openPhotoDb();
+        if (!db) return '';
+        return new Promise((resolve) => {
+          const tx = db.transaction(PHOTO_STORE, 'readonly');
+          const req = tx.objectStore(PHOTO_STORE).get(qId);
+          req.onsuccess = () => {
+            const val = req.result || '';
+            if (val) photoCache.set(qId, val);
+            resolve(val);
+          };
+          req.onerror = () => resolve('');
+        });
+      }
+
       let audioCtx = null;
       let muted = false;
       let timerId = null;
@@ -596,7 +708,7 @@
       let roomChannel = null;
       let bgAudio = null;
 
-      const STORAGE_KEY = 'patricks_puinhoop_v2_2';
+      const STORAGE_KEY = 'patricks_puinhoop_v2_3';
       const ORDERED_ROUNDS = ['Familieronde', 'Natuur NL', 'Muziek', 'YouTube', 'Film & TV', 'Algemeen'];
 
       const ALT_QUESTIONS = {
@@ -653,6 +765,7 @@
               correctIndex: base.correctIndex,
               explanation: base.explanation || '',
               photoUrl: '',
+              hasLocalPhoto: false,
               points: 10,
               audioUrl: ''
             });
@@ -668,6 +781,7 @@
         roomStatus: 'lobby',
         teams: [],
         answeredTeamIds: [],
+        playerSelectedOpt: null,
         questions: buildDefaultQuestions(),
         activeTeamIndex: 0,
         adminIndex: 0,
@@ -683,7 +797,7 @@
 
       function loadState() {
         try {
-          const keys = [STORAGE_KEY, 'patricks_puinhoop_v2_0', 'patricks_puinhoop_v1_9', 'patricks_puinhoop_flashy_v3', 'patricks_puinhoop_flashy_v2'];
+          const keys = [STORAGE_KEY, 'patricks_puinhoop_v2_2', 'patricks_puinhoop_v2_0', 'patricks_puinhoop_v1_9', 'patricks_puinhoop_flashy_v3', 'patricks_puinhoop_flashy_v2'];
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
             if (k && k.toLowerCase().includes('puinhoop') && !keys.includes(k)) keys.push(k);
@@ -715,12 +829,21 @@
 
       function saveState() {
         try {
+          // Bewaar geen gigantische data:image strings in localStorage
+          const cleanQuestions = state.questions.map((q) => {
+            if (q.photoUrl && q.photoUrl.startsWith('data:image')) {
+              return { ...q, photoUrl: '', hasLocalPhoto: true };
+            }
+            return q;
+          });
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             pin: state.pin,
             teams: state.teams,
-            questions: state.questions
+            questions: cleanQuestions
           }));
-        } catch (e) {}
+        } catch (e) {
+          showToast('Let op: browser-opslag is bijna vol. Gebruik "Export backup".', true);
+        }
       }
 
       // --- AUDIO ---
@@ -784,7 +907,6 @@
           renderer.setSize(window.innerWidth, window.innerHeight);
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-          // Neon lichten
           const amb = new THREE.AmbientLight(0x8b5cf6, 0.7);
           scene.add(amb);
           const dirPink = new THREE.DirectionalLight(0xec4899, 1.4);
@@ -794,25 +916,18 @@
           dirCyan.position.set(12, 6, 10);
           scene.add(dirCyan);
 
-          // Vice City zon
           const sunGeo = new THREE.CircleGeometry(14, 48);
           const sunMat = new THREE.MeshBasicMaterial({ color: 0xff6b9d });
           const sun = new THREE.Mesh(sunGeo, sunMat);
           sun.position.set(0, 9, -65);
           scene.add(sun);
 
-          // Reflecterende wegdek-vloer
           const floorGeo = new THREE.PlaneGeometry(180, 180);
-          const floorMat = new THREE.MeshStandardMaterial({
-            color: 0x0f0524,
-            metalness: 0.7,
-            roughness: 0.25
-          });
+          const floorMat = new THREE.MeshStandardMaterial({ color: 0x0f0524, metalness: 0.7, roughness: 0.25 });
           const floor = new THREE.Mesh(floorGeo, floorMat);
           floor.rotation.x = -Math.PI / 2;
           scene.add(floor);
 
-          // Subtiele neon-portaalringen
           const rings = [];
           for (let i = 0; i < 6; i++) {
             const rGeo = new THREE.TorusGeometry(11, 0.12, 12, 64);
@@ -827,7 +942,6 @@
             rings.push(ring);
           }
 
-          // Zwevende bokeh-deeltjes
           const pGeo = new THREE.BufferGeometry();
           const pCount = 260;
           const pos = new Float32Array(pCount * 3);
@@ -896,6 +1010,7 @@
             if (typeof data.current_question === 'number' && data.current_question !== prevQ) {
               state.liveIndex = data.current_question;
               state.revealed = (state.roomStatus === 'revealed');
+              state.playerSelectedOpt = null;
               state.eliminatedOptions = [];
               if (state.view === 'live') startTimer();
             } else {
@@ -936,7 +1051,6 @@
           fetchRoomState(pin);
         }, 3000);
         if (!sb) return;
-        // Sla Supabase Realtime WebSocket over in de Canvas/Preview-omgeving om SecurityError te voorkomen
         const host = (window.location && window.location.hostname) || '';
         const isPreview = !host || host.includes('usercontent') || host.includes('localhost') || host.includes('127.0.0.1');
         if (isPreview) return;
@@ -1025,7 +1139,7 @@
         const gridEl = document.getElementById('lobbyTeamsGrid');
         if (gridEl) {
           gridEl.innerHTML = state.teams.length
-            ? state.teams.map((t) => `<div class="lobby-chip">${t.name}</div>`).join('')
+            ? state.teams.map((t) => `<div class="lobby-chip">${escapeHtml(t.name)}</div>`).join('')
             : '<div style="color:#cbd5e1;">Nog geen teams aangemeld...</div>';
         }
       }
@@ -1039,8 +1153,8 @@
             ? state.teams.map((t) => `
               <div class="team-row" style="cursor:default; align-items:flex-start;">
                 <div>
-                  <div style="font-weight:800; margin-bottom:4px;">${t.name}</div>
-                  <div>${(t.members || []).map((m) => `<span class="pill-member">${m}</span>`).join('') || '<span style="font-size:0.78rem; color:#94a3b8;">Nog geen leden</span>'}</div>
+                  <div style="font-weight:800; margin-bottom:4px;">${escapeHtml(t.name)}</div>
+                  <div>${(t.members || []).map((m) => `<span class="pill-member">${escapeHtml(m)}</span>`).join('') || '<span style="font-size:0.78rem; color:#94a3b8;">Nog geen leden</span>'}</div>
                 </div>
                 <div class="team-score">${t.score || 0}</div>
               </div>`).join('')
@@ -1070,7 +1184,7 @@
             const count = r === 'Alle rondes'
               ? state.questions.length
               : state.questions.filter((q) => q.round === r).length;
-            return `<button data-round-tab="${r}" class="round-tab ${r === state.adminFilterRound ? 'active' : ''}">${r} (${count})</button>`;
+            return `<button data-round-tab="${escapeHtml(r)}" class="round-tab ${r === state.adminFilterRound ? 'active' : ''}">${escapeHtml(r)} (${count})</button>`;
           }).join('');
         }
         const indices = getFilteredAdminIndices();
@@ -1084,17 +1198,18 @@
           const letters = ['A', 'B', 'C', 'D'];
           listEl.innerHTML = indices.map((i) => {
             const item = state.questions[i];
+            const hasPhoto = Boolean(item.photoUrl || item.hasLocalPhoto);
             return `<button data-q-idx="${i}" class="admin-q-item ${i === state.adminIndex ? 'active' : ''}">
               <span class="admin-q-num">#${i + 1}</span>
               <span style="flex:1; min-width:0;">
-                <div class="admin-q-text">${item.prompt}${item.photoUrl ? ' 🖼️' : ''}</div>
+                <div class="admin-q-text">${escapeHtml(item.prompt)}${hasPhoto ? ' 🖼️' : ''}</div>
                 <div class="admin-q-meta">Juist: ${letters[item.correctIndex] || 'A'} · ${item.points || 10} pt</div>
               </span>
             </button>`;
           }).join('');
         }
         const editRound = document.getElementById('editRound');
-        if (editRound) editRound.innerHTML = ORDERED_ROUNDS.map((r) => `<option value="${r}">${r}</option>`).join('');
+        if (editRound) editRound.innerHTML = ORDERED_ROUNDS.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
         const q = state.questions[state.adminIndex];
         if (!q) return;
         const badge = document.getElementById('adminEditingBadge');
@@ -1106,25 +1221,47 @@
         [0, 1, 2, 3].forEach((i) => {
           document.getElementById('editOpt' + i).value = (q.options && q.options[i]) || '';
         });
-        document.getElementById('editPhoto').value = q.photoUrl || '';
-        const prev = document.getElementById('editPhotoPreview');
-        if (prev) {
-          if (q.photoUrl) { prev.src = q.photoUrl; prev.classList.remove('hidden'); }
-          else { prev.classList.add('hidden'); }
-        }
+        document.getElementById('editPhoto').value = (q.photoUrl && !q.photoUrl.startsWith('data:image')) ? q.photoUrl : '';
         document.getElementById('editExplanation').value = q.explanation || '';
         document.getElementById('editAudio').value = q.audioUrl || '';
+
+        const prev = document.getElementById('editPhotoPreview');
+        const statusEl = document.getElementById('editPhotoStatus');
+        const currentQId = q.id;
+        if (q.hasLocalPhoto) {
+          if (statusEl) statusEl.textContent = 'HD-foto opgeslagen op deze PC (IndexedDB)';
+          loadPhotoBlob(currentQId).then((dataUrl) => {
+            if (state.questions[state.adminIndex] && state.questions[state.adminIndex].id === currentQId && prev) {
+              if (dataUrl) { prev.src = dataUrl; prev.classList.remove('hidden'); }
+              else { prev.classList.add('hidden'); }
+            }
+          });
+        } else if (q.photoUrl) {
+          if (statusEl) statusEl.textContent = 'Externe URL';
+          if (prev) { prev.src = q.photoUrl; prev.classList.remove('hidden'); }
+        } else {
+          if (statusEl) statusEl.textContent = '';
+          if (prev) prev.classList.add('hidden');
+        }
+
         const altEl = document.getElementById('editAltQuestion');
         if (altEl) {
           const alts = ALT_QUESTIONS[q.round] || ALT_QUESTIONS.Algemeen;
           altEl.innerHTML = `<option value="">-- Kies alternatieve vraag --</option>` +
-            alts.map((a, idx) => `<option value="${idx}">${a.prompt}</option>`).join('');
+            alts.map((a, idx) => `<option value="${idx}">${escapeHtml(a.prompt)}</option>`).join('');
         }
       }
 
       function renderLive() {
         const q = state.questions[state.liveIndex];
         if (!q) return;
+        const isHost = state.role === 'host';
+
+        const wrap = document.getElementById('liveLayoutWrap');
+        if (wrap) wrap.classList.toggle('player-only', !isHost);
+        const aside = document.getElementById('liveScoreAside');
+        if (aside) aside.classList.toggle('hidden', !isHost);
+
         document.getElementById('liveRoundBadge').textContent = q.round;
         document.getElementById('liveProgress').textContent = `Vraag ${state.liveIndex + 1} / ${state.questions.length}`;
         document.getElementById('livePointsBadge').textContent = `${state.doubleActive ? (q.points || 10) * 2 : (q.points || 10)} pt`;
@@ -1132,22 +1269,42 @@
         document.getElementById('livePrompt').textContent = q.prompt;
         updateTimerUI();
 
-        const isHost = state.role === 'host';
         const hostCtrls = document.getElementById('hostLiveControls');
         if (hostCtrls) hostCtrls.classList.toggle('hidden', !isHost);
         const syncHint = document.getElementById('playerSyncHint');
         if (syncHint) syncHint.classList.toggle('hidden', isHost);
 
+        const waitBox = document.getElementById('playerWaitBox');
+        if (waitBox) {
+          waitBox.classList.toggle('hidden', isHost || state.revealed || state.playerSelectedOpt === null);
+        }
+
+        // HD FOTO ALLEEN OP HOST / TV
         const photoEl = document.getElementById('livePhoto');
         if (photoEl) {
-          if (q.photoUrl) { photoEl.src = q.photoUrl; photoEl.classList.remove('hidden'); }
-          else { photoEl.classList.add('hidden'); }
+          if (!isHost) {
+            photoEl.classList.add('hidden');
+            photoEl.src = '';
+          } else if (q.hasLocalPhoto) {
+            const currentQId = q.id;
+            loadPhotoBlob(currentQId).then((dataUrl) => {
+              if (state.questions[state.liveIndex] && state.questions[state.liveIndex].id === currentQId) {
+                if (dataUrl) { photoEl.src = dataUrl; photoEl.classList.remove('hidden'); }
+                else { photoEl.classList.add('hidden'); }
+              }
+            });
+          } else if (q.photoUrl) {
+            photoEl.src = q.photoUrl;
+            photoEl.classList.remove('hidden');
+          } else {
+            photoEl.classList.add('hidden');
+          }
         }
 
         const expEl = document.getElementById('liveExplanationBox');
         if (expEl) {
-          if (state.revealed && q.explanation) {
-            expEl.innerHTML = `💡 <strong>Toelichting:</strong> ${q.explanation}`;
+          if (state.revealed && q.explanation && isHost) {
+            expEl.innerHTML = `💡 <strong>Toelichting:</strong> ${escapeHtml(q.explanation)}`;
             expEl.classList.remove('hidden');
           } else {
             expEl.classList.add('hidden');
@@ -1160,10 +1317,11 @@
           const elim = state.eliminatedOptions.includes(i);
           const cls = ['option', colorCls[i]];
           if (elim) cls.push('eliminated');
+          if (!isHost && state.playerSelectedOpt === i && !state.revealed) cls.push('selected');
           if (state.revealed) cls.push(i === q.correctIndex ? 'correct' : 'wrong');
           return `<button data-opt="${i}" class="${cls.join(' ')}" ${state.revealed || elim ? 'disabled' : ''}>
             <span class="opt-key">${letters[i]}</span>
-            <span>${opt}</span>
+            <span>${escapeHtml(opt)}</span>
           </button>`;
         }).join('');
 
@@ -1173,14 +1331,14 @@
 
         document.getElementById('scoreboardList').innerHTML = state.teams.map((t, i) => `
           <button data-team="${i}" class="team-row ${i === state.activeTeamIndex ? 'active' : ''}">
-            <span style="font-weight:700;">${state.answeredTeamIds.includes(t.id) ? '✅ ' : ''}${t.name}</span>
+            <span style="font-weight:700;">${state.answeredTeamIds.includes(t.id) ? '✅ ' : ''}${escapeHtml(t.name)}</span>
             <span class="team-score">${t.score || 0}</span>
           </button>`).join('');
 
         const breakCard = document.getElementById('roundBreakCard');
         if (breakCard) {
-          breakCard.classList.toggle('hidden', !state.roundBreak);
-          if (state.roundBreak) {
+          breakCard.classList.toggle('hidden', !state.roundBreak || !isHost);
+          if (state.roundBreak && isHost) {
             const sorted = [...state.teams].sort((a, b) => (b.score || 0) - (a.score || 0));
             const podiumEl = document.getElementById('roundBreakPodium');
             const p1 = sorted[0], p2 = sorted[1], p3 = sorted[2];
@@ -1188,12 +1346,12 @@
             const show2 = state.podiumStep >= 2;
             const show1 = state.podiumStep >= 3;
             podiumEl.innerHTML = `
-              <div class="podium-col podium-2">${show2 && p2 ? `<div>🥈</div><div class="podium-name">${p2.name}</div><div class="podium-pts">${p2.score || 0} pt</div>` : '<div>?</div>'}</div>
-              <div class="podium-col podium-1">${show1 && p1 ? `<div>🏆</div><div class="podium-name">${p1.name}</div><div class="podium-pts">${p1.score || 0} pt</div>` : '<div>?</div>'}</div>
-              <div class="podium-col podium-3">${show3 && p3 ? `<div>🥉</div><div class="podium-name">${p3.name}</div><div class="podium-pts">${p3.score || 0} pt</div>` : '<div>?</div>'}</div>
+              <div class="podium-col podium-2">${show2 && p2 ? `<div>🥈</div><div class="podium-name">${escapeHtml(p2.name)}</div><div class="podium-pts">${p2.score || 0} pt</div>` : '<div>?</div>'}</div>
+              <div class="podium-col podium-1">${show1 && p1 ? `<div>🏆</div><div class="podium-name">${escapeHtml(p1.name)}</div><div class="podium-pts">${p1.score || 0} pt</div>` : '<div>?</div>'}</div>
+              <div class="podium-col podium-3">${show3 && p3 ? `<div>🥉</div><div class="podium-name">${escapeHtml(p3.name)}</div><div class="podium-pts">${p3.score || 0} pt</div>` : '<div>?</div>'}</div>
             `;
             document.getElementById('roundBreakStandings').innerHTML = sorted
-              .map((t, i) => `<div class="team-row" style="cursor:default;"><strong>#${i + 1} ${t.name}</strong><span class="team-score">${t.score || 0}</span></div>`)
+              .map((t, i) => `<div class="team-row" style="cursor:default;"><strong>#${i + 1} ${escapeHtml(t.name)}</strong><span class="team-score">${t.score || 0}</span></div>`)
               .join('');
           }
         }
@@ -1218,8 +1376,15 @@
         return adjs.map((a, i) => ({ name: `De ${a} ${animals[i]}`, emoji: emojis[i] }));
       }
 
+      function toggleTvMode() {
+        document.body.classList.toggle('tv-mode');
+        const btn = document.getElementById('tvModeBtn');
+        if (btn) btn.textContent = document.body.classList.contains('tv-mode') ? '✕ Sluit TV-modus' : '📺 TV-modus';
+      }
+
       function bindEvents() {
         on('audioUnlockBanner', 'click', unlockAudio);
+        on('tvModeBtn', 'click', toggleTvMode);
         on('muteBtn', 'click', () => {
           muted = !muted;
           document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
@@ -1268,6 +1433,7 @@
           state.revealed = false;
           state.roundBreak = false;
           state.answeredTeamIds = [];
+          state.playerSelectedOpt = null;
           state.eliminatedOptions = [];
           state.doubleActive = false;
           await pushRoomState();
@@ -1275,6 +1441,19 @@
           SFX.start();
           startTimer();
           showToast('De quiz is gestart!');
+        });
+
+        on('genNamesBtn', 'click', () => {
+          const names = generateNames();
+          const wrap = document.getElementById('suggestionsWrap');
+          wrap.innerHTML = names.map((s) => `<button data-sugg="${escapeHtml(s.emoji + ' ' + s.name)}" class="suggestion">${escapeHtml(s.emoji + ' ' + s.name)}</button>`).join('');
+        });
+
+        on('suggestionsWrap', 'click', (e) => {
+          const btn = e.target.closest('[data-sugg]');
+          if (!btn) return;
+          document.getElementById('newTeamName').value = btn.dataset.sugg;
+          SFX.click();
         });
 
         on('createTeamBtn', 'click', () => {
@@ -1313,54 +1492,148 @@
           showToast(`Team "${name}" aangemeld!`);
         });
 
+        on('playerGoLiveBtn', 'click', () => {
+          setView('live');
+          startTimer();
+        });
+
+        // BEHEERDER HANDLERS
+        on('adminRoundTabs', 'click', (e) => {
+          const btn = e.target.closest('[data-round-tab]');
+          if (!btn) return;
+          state.adminFilterRound = btn.dataset.roundTab;
+          const indices = getFilteredAdminIndices();
+          if (indices.length) state.adminIndex = indices[0];
+          SFX.click();
+          renderAdmin();
+        });
+
+        on('adminQuestionList', 'click', (e) => {
+          const btn = e.target.closest('[data-q-idx]');
+          if (!btn) return;
+          state.adminIndex = Number(btn.dataset.qIdx);
+          SFX.click();
+          renderAdmin();
+        });
+
+        on('editAltQuestion', 'change', (e) => {
+          const val = e.target.value;
+          if (val === '') return;
+          const q = state.questions[state.adminIndex];
+          if (!q) return;
+          const alts = ALT_QUESTIONS[q.round] || ALT_QUESTIONS.Algemeen;
+          const alt = alts[Number(val)];
+          if (!alt) return;
+          document.getElementById('editPrompt').value = alt.prompt;
+          [0, 1, 2, 3].forEach((i) => {
+            document.getElementById('editOpt' + i).value = alt.options[i] || '';
+          });
+          document.getElementById('editCorrect').value = String(alt.correctIndex);
+          document.getElementById('editExplanation').value = alt.explanation || '';
+          SFX.click();
+          showToast('Alternatieve vraag ingevuld — klik op "Vraag opslaan".');
+        });
+
         on('editPhotoUploadBtn', 'click', () => {
           const fileInput = document.getElementById('editPhotoFile');
           if (fileInput) fileInput.click();
         });
-        on('editPhotoFile', 'change', (e) => {
+
+        on('editPhotoFile', 'change', async (e) => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           if (!file.type.startsWith('image/')) {
             return showToast('Kies een geldig afbeeldingsbestand (JPG, PNG, etc.).', true);
           }
+          const q = state.questions[state.adminIndex];
+          if (!q) return;
           const reader = new FileReader();
-          reader.onload = () => {
-            const dataUrl = reader.result;
-            const photoInput = document.getElementById('editPhoto');
-            const preview = document.getElementById('editPhotoPreview');
-            if (photoInput) photoInput.value = dataUrl;
-            if (preview) {
-              preview.src = dataUrl;
-              preview.classList.remove('hidden');
-            }
-            const q = state.questions[state.adminIndex];
-            if (q) {
-              q.photoUrl = dataUrl;
+          reader.onload = async () => {
+            const img = new Image();
+            img.onload = async () => {
+              // Hoge resolutie voor TV (max 1600px breed, hoge JPEG-kwaliteit 0.88)
+              const maxW = 1600;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxW) {
+                h = Math.round((h * maxW) / w);
+                w = maxW;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+              await savePhotoBlob(q.id, dataUrl);
+              q.hasLocalPhoto = true;
+              q.photoUrl = '';
               saveState();
-            }
-            SFX.click();
-            showToast('Foto van PC toegevoegd!');
+              renderAdmin();
+              SFX.click();
+              showToast(`HD-foto opgeslagen op PC (${w}×${h}px)!`);
+            };
+            img.src = reader.result;
           };
           reader.readAsDataURL(file);
+          e.target.value = '';
         });
-        on('editPhotoClearBtn', 'click', () => {
-          const photoInput = document.getElementById('editPhoto');
-          const fileInput = document.getElementById('editPhotoFile');
-          const preview = document.getElementById('editPhotoPreview');
-          if (photoInput) photoInput.value = '';
-          if (fileInput) fileInput.value = '';
-          if (preview) {
-            preview.src = '';
-            preview.classList.add('hidden');
-          }
+
+        on('editPhotoClearBtn', 'click', async () => {
           const q = state.questions[state.adminIndex];
+          const photoInput = document.getElementById('editPhoto');
+          if (photoInput) photoInput.value = '';
           if (q) {
+            await deletePhotoBlob(q.id);
             q.photoUrl = '';
+            q.hasLocalPhoto = false;
             saveState();
           }
+          renderAdmin();
           SFX.click();
           showToast('Foto verwijderd.');
         });
+
+        on('exportBackupBtn', 'click', () => {
+          const payload = { version: '2.3', exportedAt: new Date().toISOString(), questions: state.questions };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `patricks-puinhoop-vragen-backup.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup (.json) gedownload!');
+        });
+
+        on('importBackupBtn', 'click', () => {
+          const input = document.getElementById('importBackupFile');
+          if (input) input.click();
+        });
+
+        on('importBackupFile', 'change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              const qs = Array.isArray(parsed) ? parsed : parsed.questions;
+              if (!Array.isArray(qs) || !qs.length) throw new Error('Leeg');
+              state.questions = qs;
+              state.adminIndex = 0;
+              state.liveIndex = 0;
+              saveState();
+              renderAll();
+              showToast(`${qs.length} vragen hersteld uit backup!`);
+            } catch (err) {
+              showToast('Ongeldig backup-bestand.', true);
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
         on('addQuestionBtn', 'click', () => {
           const round = state.adminFilterRound === 'Alle rondes' ? ORDERED_ROUNDS[0] : state.adminFilterRound;
           state.questions.push({
@@ -1371,6 +1644,7 @@
             correctIndex: 0,
             explanation: '',
             photoUrl: '',
+            hasLocalPhoto: false,
             points: 10,
             audioUrl: ''
           });
@@ -1379,14 +1653,18 @@
           renderAdmin();
           showToast('Nieuwe vraag toegevoegd!');
         });
-        on('deleteQuestionBtn', 'click', () => {
+
+        on('deleteQuestionBtn', 'click', async () => {
           if (state.questions.length <= 1) return showToast('Je moet minimaal 1 vraag houden.', true);
+          const q = state.questions[state.adminIndex];
+          if (q) await deletePhotoBlob(q.id);
           state.questions.splice(state.adminIndex, 1);
           state.adminIndex = Math.max(0, state.adminIndex - 1);
           saveState();
           renderAdmin();
           showToast('Vraag verwijderd.');
         });
+
         function saveAdminQuestion() {
           const q = state.questions[state.adminIndex];
           if (!q) return;
@@ -1395,12 +1673,14 @@
           q.correctIndex = Number(document.getElementById('editCorrect').value);
           q.prompt = document.getElementById('editPrompt').value.trim() || q.prompt;
           q.options = [0, 1, 2, 3].map((i) => document.getElementById('editOpt' + i).value.trim());
-          q.photoUrl = document.getElementById('editPhoto').value.trim();
+          const urlVal = document.getElementById('editPhoto').value.trim();
+          if (urlVal) { q.photoUrl = urlVal; q.hasLocalPhoto = false; }
           q.explanation = document.getElementById('editExplanation').value.trim();
           q.audioUrl = document.getElementById('editAudio').value.trim();
           saveState();
           showToast(`Vraag #${state.adminIndex + 1} opgeslagen.`);
         }
+
         on('saveQuestionBtn', 'click', () => { saveAdminQuestion(); renderAdmin(); });
         on('saveAndLiveBtn', 'click', () => {
           saveAdminQuestion();
@@ -1410,6 +1690,7 @@
           setView('live');
           startTimer();
         });
+
         on('resetAllBtn', 'click', () => {
           localStorage.removeItem(STORAGE_KEY);
           state.questions = buildDefaultQuestions();
@@ -1427,6 +1708,15 @@
           const chosen = Number(btn.dataset.opt);
           const q = state.questions[state.liveIndex];
           const team = state.teams[state.activeTeamIndex];
+
+          if (state.role === 'player') {
+            state.playerSelectedOpt = chosen;
+            SFX.click();
+            renderLive();
+            showToast('Antwoord opgeslagen! Wacht op de host...');
+            return;
+          }
+
           if (team && !state.answeredTeamIds.includes(team.id)) {
             state.answeredTeamIds.push(team.id);
           }
@@ -1499,6 +1789,7 @@
           const nextRound = (state.questions[state.liveIndex] || {}).round;
           state.eliminatedOptions = [];
           state.answeredTeamIds = [];
+          state.playerSelectedOpt = null;
           state.doubleActive = false;
           state.revealed = false;
           state.roomStatus = 'playing';
@@ -1554,8 +1845,7 @@
             const btn = document.querySelector(`#liveOptions [data-opt="${Number(e.key) - 1}"]`);
             if (btn) btn.click();
           } else if (e.key.toLowerCase() === 'f') {
-            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-            else document.exitFullscreen().catch(() => {});
+            toggleTvMode();
           }
         });
       }
