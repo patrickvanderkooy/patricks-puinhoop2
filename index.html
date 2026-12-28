@@ -175,7 +175,6 @@
     .podium-rank { font-size: 1.5rem; font-weight: 900; }
     .podium-name { font-size: 0.85rem; font-weight: 800; margin: 4px 0; word-break: break-word; }
     .podium-pts { font-size: 0.95rem; font-weight: 900; opacity: 0.9; }
-    }
 
     .admin-layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
     @media (min-width: 900px) {
@@ -1148,14 +1147,20 @@
         });
 
         on('createTeamBtn', 'click', async () => {
+          const btn = document.getElementById('createTeamBtn');
           const pinInput = document.getElementById('joinPinInput');
           const enteredPin = pinInput ? pinInput.value.trim() : '';
           if (!enteredPin) return showToast('Vul eerst de spelcode in (zie scherm van de host).', true);
           const nameInput = document.getElementById('newTeamName');
           const memberInput = document.getElementById('newTeamFirstMember');
-          const name = nameInput.value.trim();
+          const name = nameInput ? nameInput.value.trim() : '';
           if (!name) return showToast('Vul eerst een teamnaam in.', true);
-          const firstMember = memberInput.value.trim();
+          const firstMember = memberInput ? memberInput.value.trim() : '';
+
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Aanmelden...';
+          }
 
           const newTeam = {
             id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
@@ -1166,8 +1171,8 @@
           };
 
           let savedToCloud = false;
-          if (sb) {
-            try {
+          try {
+            if (sb) {
               await ensureRoom(enteredPin);
               const { error } = await sb.from('teams').insert({
                 id: newTeam.id,
@@ -1185,8 +1190,14 @@
                 state.pin = enteredPin;
                 await fetchTeamsForPin(enteredPin);
               }
-            } catch (e) {
-              showToast('Supabase onbereikbaar — lokaal toegevoegd!', true);
+            }
+          } catch (e) {
+            console.warn(e);
+            showToast('Supabase onbereikbaar — lokaal toegevoegd!', true);
+          } finally {
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = '✅ Aanmelden voor de quiz';
             }
           }
 
@@ -1195,12 +1206,14 @@
           }
 
           state.activeTeamIndex = state.teams.length - 1;
-          nameInput.value = '';
-          memberInput.value = '';
+          if (nameInput) nameInput.value = '';
+          if (memberInput) memberInput.value = '';
           SFX.join();
           renderAll();
           if (savedToCloud) {
             showToast(`Gelukt! "${name}" staat nu bij de host in beeld!`);
+          } else {
+            showToast(`"${name}" aangemeld!`);
           }
         });
 
