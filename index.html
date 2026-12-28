@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Patrick's Puinhoop — 3D Vice City Edition v2.3</title>
+  <title>Patrick's Puinhoop — 3D Vice City Edition v2.4</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -115,6 +115,18 @@
     .btn-warning { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 55%, #b45309 100%); color: #1c1000; }
     .btn-ghost   { background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(192, 132, 252, 0.35); color: #f1f5f9; }
     .btn-full    { width: 100%; }
+
+    .btn-del {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-del:hover { background: rgba(239, 68, 68, 0.45); }
 
     .nav-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 18px; }
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
@@ -281,7 +293,8 @@
       margin: 16px 0;
     }
     .lobby-chip {
-      padding: 10px 16px; border-radius: 14px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 14px; border-radius: 14px; font-weight: 800;
       background: linear-gradient(135deg, rgba(236, 72, 153, 0.28), rgba(139, 92, 246, 0.28));
       border: 1px solid rgba(236, 72, 153, 0.55);
       font-size: 0.98rem;
@@ -355,7 +368,7 @@
   <main class="app">
     <header>
       <h1 class="title">Patrick's Puinhoop</h1>
-      <p class="subtitle">Live Pubquiz · TV (Host) &amp; Telefoons · <strong style="color:#34d399;">v2.3</strong></p>
+      <p class="subtitle">Live Pubquiz · TV (Host) &amp; Telefoons · <strong style="color:#34d399;">v2.4</strong></p>
       <nav class="nav-bar">
         <button id="navHome" class="btn btn-ghost">🏠 Start</button>
         <button id="navPlayer" class="btn btn-ghost">👥 Deelnemer</button>
@@ -399,6 +412,7 @@
       <div class="row" style="justify-content:center; margin-bottom:12px;">
         <button id="newPinBtn" class="btn btn-ghost">🔄 Nieuwe code</button>
         <button id="lobbySeed5Btn" class="btn btn-ghost">🧪 +5 testteams</button>
+        <button id="clearAllTeamsBtn" class="btn btn-danger">🗑️ Wis alle teams</button>
         <span id="lobbyCountBadge" class="badge">0 teams klaar</span>
       </div>
       <div id="lobbyTeamsGrid" class="lobby-grid"></div>
@@ -708,7 +722,7 @@
       let roomChannel = null;
       let bgAudio = null;
 
-      const STORAGE_KEY = 'patricks_puinhoop_v2_3';
+      const STORAGE_KEY = 'patricks_puinhoop_v2_4';
       const ORDERED_ROUNDS = ['Familieronde', 'Natuur NL', 'Muziek', 'YouTube', 'Film & TV', 'Algemeen'];
 
       const ALT_QUESTIONS = {
@@ -797,7 +811,7 @@
 
       function loadState() {
         try {
-          const keys = [STORAGE_KEY, 'patricks_puinhoop_v2_2', 'patricks_puinhoop_v2_0', 'patricks_puinhoop_v1_9', 'patricks_puinhoop_flashy_v3', 'patricks_puinhoop_flashy_v2'];
+          const keys = [STORAGE_KEY, 'patricks_puinhoop_v2_3', 'patricks_puinhoop_v2_2', 'patricks_puinhoop_v2_0', 'patricks_puinhoop_v1_9', 'patricks_puinhoop_flashy_v3', 'patricks_puinhoop_flashy_v2'];
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
             if (k && k.toLowerCase().includes('puinhoop') && !keys.includes(k)) keys.push(k);
@@ -829,7 +843,6 @@
 
       function saveState() {
         try {
-          // Bewaar geen gigantische data:image strings in localStorage
           const cleanQuestions = state.questions.map((q) => {
             if (q.photoUrl && q.photoUrl.startsWith('data:image')) {
               return { ...q, photoUrl: '', hasLocalPhoto: true };
@@ -1078,6 +1091,33 @@
         } catch (e) {}
       }
 
+      async function deleteTeamFromDb(teamId) {
+        if (!sb || !teamId) return;
+        try {
+          await sb.from('teams').delete().eq('id', teamId);
+        } catch (e) {}
+      }
+
+      async function clearAllTeamsFromDb(pin) {
+        if (!sb || !pin) return;
+        try {
+          await sb.from('teams').delete().eq('room_pin', pin);
+        } catch (e) {}
+      }
+
+      async function removeTeamById(teamId) {
+        const t = state.teams.find((x) => x.id === teamId);
+        state.teams = state.teams.filter((x) => x.id !== teamId);
+        if (state.activeTeamIndex >= state.teams.length) {
+          state.activeTeamIndex = Math.max(0, state.teams.length - 1);
+        }
+        SFX.click();
+        saveState();
+        renderAll();
+        await deleteTeamFromDb(teamId);
+        if (t) showToast(`Team "${t.name}" verwijderd.`);
+      }
+
       // --- UI HELPERS ---
       let toastTimer = null;
       function showToast(msg, isError = false) {
@@ -1139,7 +1179,7 @@
         const gridEl = document.getElementById('lobbyTeamsGrid');
         if (gridEl) {
           gridEl.innerHTML = state.teams.length
-            ? state.teams.map((t) => `<div class="lobby-chip">${escapeHtml(t.name)}</div>`).join('')
+            ? state.teams.map((t) => `<div class="lobby-chip"><span>${escapeHtml(t.name)}</span><button data-del-team="${escapeHtml(t.id)}" class="btn-del" title="Verwijder team">✕</button></div>`).join('')
             : '<div style="color:#cbd5e1;">Nog geen teams aangemeld...</div>';
         }
       }
@@ -1152,11 +1192,14 @@
           list.innerHTML = state.teams.length
             ? state.teams.map((t) => `
               <div class="team-row" style="cursor:default; align-items:flex-start;">
-                <div>
+                <div style="flex:1; min-width:0;">
                   <div style="font-weight:800; margin-bottom:4px;">${escapeHtml(t.name)}</div>
                   <div>${(t.members || []).map((m) => `<span class="pill-member">${escapeHtml(m)}</span>`).join('') || '<span style="font-size:0.78rem; color:#94a3b8;">Nog geen leden</span>'}</div>
                 </div>
-                <div class="team-score">${t.score || 0}</div>
+                <div class="row" style="flex-shrink:0;">
+                  <div class="team-score">${t.score || 0}</div>
+                  <button data-del-team="${escapeHtml(t.id)}" class="btn-del" title="Verwijder team">🗑️</button>
+                </div>
               </div>`).join('')
             : '<div style="color:#94a3b8;">Nog geen teams aangemeld.</div>';
         }
@@ -1411,6 +1454,29 @@
           showToast(`Nieuwe spelcode: ${state.pin}`);
         });
 
+        on('clearAllTeamsBtn', 'click', async () => {
+          state.teams = [];
+          state.activeTeamIndex = 0;
+          state.answeredTeamIds = [];
+          SFX.click();
+          saveState();
+          renderAll();
+          await clearAllTeamsFromDb(state.pin);
+          showToast('Alle teams zijn gewist.');
+        });
+
+        on('lobbyTeamsGrid', 'click', (e) => {
+          const btn = e.target.closest('[data-del-team]');
+          if (!btn) return;
+          removeTeamById(btn.dataset.delTeam);
+        });
+
+        on('playerTeamsList', 'click', (e) => {
+          const btn = e.target.closest('[data-del-team]');
+          if (!btn) return;
+          removeTeamById(btn.dataset.delTeam);
+        });
+
         on('lobbySeed5Btn', 'click', async () => {
           const demo = [
             { id: 't1_' + state.pin, name: 'De Bankzitters', score: 0, members: ['Patrick'], jokers: { fifty: true, double: true } },
@@ -1488,7 +1554,8 @@
           SFX.join();
           saveState();
           renderAll();
-          saveTeamToDb(team).catch(() => {});
+          subscribeRoom(state.pin);
+          saveTeamToDb(team).then(() => fetchRoomState(state.pin)).catch(() => {});
           showToast(`Team "${name}" aangemeld!`);
         });
 
@@ -1551,7 +1618,6 @@
           reader.onload = async () => {
             const img = new Image();
             img.onload = async () => {
-              // Hoge resolutie voor TV (max 1600px breed, hoge JPEG-kwaliteit 0.88)
               const maxW = 1600;
               let w = img.width;
               let h = img.height;
@@ -1595,7 +1661,7 @@
         });
 
         on('exportBackupBtn', 'click', () => {
-          const payload = { version: '2.3', exportedAt: new Date().toISOString(), questions: state.questions };
+          const payload = { version: '2.4', exportedAt: new Date().toISOString(), questions: state.questions };
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
