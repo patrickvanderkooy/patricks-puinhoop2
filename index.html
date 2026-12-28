@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Patrick's Puinhoop — 3D Vice City Edition v2.4</title>
+  <title>Patrick's Puinhoop — 3D Vice City Edition v2.5</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -161,6 +161,14 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .toast.error { background: rgba(127, 29, 29, 0.95); border-color: #f87171; }
+
+    .joined-box {
+      text-align: center;
+      padding: 26px 18px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.2), rgba(15, 23, 42, 0.85));
+      border: 1px solid rgba(52, 211, 153, 0.65);
+    }
 
     .option {
       display: flex; align-items: center; gap: 10px; width: 100%;
@@ -368,7 +376,7 @@
   <main class="app">
     <header>
       <h1 class="title">Patrick's Puinhoop</h1>
-      <p class="subtitle">Live Pubquiz · TV (Host) &amp; Telefoons · <strong style="color:#34d399;">v2.4</strong></p>
+      <p class="subtitle">Live Pubquiz · TV (Host) &amp; Telefoons · <strong style="color:#34d399;">v2.5</strong></p>
       <nav class="nav-bar">
         <button id="navHome" class="btn btn-ghost">🏠 Start</button>
         <button id="navPlayer" class="btn btn-ghost">👥 Deelnemer</button>
@@ -425,27 +433,42 @@
     <section id="viewPlayer" class="hidden">
       <div class="grid-2">
         <div class="card">
-          <h2 style="margin-bottom:10px;">Team aanmelden</h2>
-          <label for="joinPinInput">Spelcode (zie TV-scherm)</label>
-          <input id="joinPinInput" type="text" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.3rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fbbf24;" />
-          <label for="newTeamName">Teamnaam</label>
-          <input id="newTeamName" type="text" placeholder="Bijv. De Knettergekke Pinguïns" />
-          <div class="row" style="margin-bottom:10px;">
-            <button id="genNamesBtn" class="btn btn-warning btn-full">🎲 Genereer 8 teamnamen</button>
+          <div class="row between" style="margin-bottom:10px;">
+            <h2>Team aanmelden</h2>
+            <span id="syncStatusBadge" class="badge" style="background:rgba(52,211,153,0.18); border-color:#34d399; color:#a7f3d0;">📡 Klaar</span>
           </div>
-          <div id="suggestionsWrap" style="margin-bottom:10px;"></div>
-          <label for="captainName">Captain (jij)</label>
-          <input id="captainName" type="text" placeholder="Jouw naam" />
-          <label for="member2">Teamlid 2 (optioneel)</label>
-          <input id="member2" type="text" placeholder="Naam teamlid 2" />
-          <label for="member3">Teamlid 3 (optioneel)</label>
-          <input id="member3" type="text" placeholder="Naam teamlid 3" />
-          <label for="member4">Teamlid 4 (optioneel)</label>
-          <input id="member4" type="text" placeholder="Naam teamlid 4" />
-          <label for="member5">Teamlid 5 (optioneel)</label>
-          <input id="member5" type="text" placeholder="Naam teamlid 5" />
-          <button id="createTeamBtn" class="btn btn-success btn-full" style="margin-top:6px;">✅ Aanmelden &amp; klaar!</button>
-          <button id="playerGoLiveBtn" class="btn btn-primary btn-full" style="margin-top:10px;">⏳ Wachten tot de host de quiz start...</button>
+
+          <!-- Aanmeldformulier -->
+          <div id="playerJoinForm">
+            <label for="joinPinInput">Spelcode (zie TV-scherm)</label>
+            <input id="joinPinInput" type="text" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.3rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fbbf24;" />
+            <label for="newTeamName">Teamnaam</label>
+            <input id="newTeamName" type="text" placeholder="Bijv. De Knettergekke Pinguïns" />
+            <div class="row" style="margin-bottom:10px;">
+              <button id="genNamesBtn" class="btn btn-warning btn-full">🎲 Genereer 8 teamnamen</button>
+            </div>
+            <div id="suggestionsWrap" style="margin-bottom:10px;"></div>
+            <label for="captainName">Captain (jij)</label>
+            <input id="captainName" type="text" placeholder="Jouw naam" />
+            <label for="member2">Teamlid 2 (optioneel)</label>
+            <input id="member2" type="text" placeholder="Naam teamlid 2" />
+            <label for="member3">Teamlid 3 (optioneel)</label>
+            <input id="member3" type="text" placeholder="Naam teamlid 3" />
+            <label for="member4">Teamlid 4 (optioneel)</label>
+            <input id="member4" type="text" placeholder="Naam teamlid 4" />
+            <label for="member5">Teamlid 5 (optioneel)</label>
+            <input id="member5" type="text" placeholder="Naam teamlid 5" />
+            <button id="createTeamBtn" class="btn btn-success btn-full" style="margin-top:6px;">✅ Aanmelden &amp; klaar!</button>
+          </div>
+
+          <!-- Bevestigingsscherm na aanmelden -->
+          <div id="playerJoinedCard" class="joined-box hidden">
+            <div style="font-size:2.4rem; margin-bottom:8px;">🎉</div>
+            <h3 style="font-size:1.35rem; margin-bottom:6px;">Je bent aangemeld!</h3>
+            <p id="joinedSummaryText" style="color:#d1fae5; font-size:0.95rem; margin-bottom:16px;"></p>
+            <button id="playerGoLiveBtn" class="btn btn-primary btn-full hidden" style="margin-bottom:10px;">🎬 Naar de Live Quiz →</button>
+            <button id="joinAnotherTeamBtn" class="btn btn-ghost btn-full">+ Nog een team aanmelden</button>
+          </div>
         </div>
 
         <div class="card">
@@ -722,7 +745,7 @@
       let roomChannel = null;
       let bgAudio = null;
 
-      const STORAGE_KEY = 'patricks_puinhoop_v2_4';
+      const STORAGE_KEY = 'patricks_puinhoop_v2_5';
       const ORDERED_ROUNDS = ['Familieronde', 'Natuur NL', 'Muziek', 'YouTube', 'Film & TV', 'Algemeen'];
 
       const ALT_QUESTIONS = {
@@ -794,6 +817,8 @@
         pin: String(Math.floor(1000 + Math.random() * 9000)),
         roomStatus: 'lobby',
         teams: [],
+        joinedTeamName: '',
+        syncStatus: 'ready',
         answeredTeamIds: [],
         playerSelectedOpt: null,
         questions: buildDefaultQuestions(),
@@ -811,7 +836,7 @@
 
       function loadState() {
         try {
-          const keys = [STORAGE_KEY, 'patricks_puinhoop_v2_3', 'patricks_puinhoop_v2_2', 'patricks_puinhoop_v2_0', 'patricks_puinhoop_v1_9', 'patricks_puinhoop_flashy_v3', 'patricks_puinhoop_flashy_v2'];
+          const keys = [STORAGE_KEY, 'patricks_puinhoop_v2_4', 'patricks_puinhoop_v2_3', 'patricks_puinhoop_v2_2', 'patricks_puinhoop_v2_0', 'patricks_puinhoop_v1_9', 'patricks_puinhoop_flashy_v3', 'patricks_puinhoop_flashy_v2'];
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
             if (k && k.toLowerCase().includes('puinhoop') && !keys.includes(k)) keys.push(k);
@@ -992,11 +1017,31 @@
       }
 
       // --- SUPABASE ---
+      function setSyncStatus(mode, label) {
+        state.syncStatus = mode;
+        const el = document.getElementById('syncStatusBadge');
+        if (!el) return;
+        el.textContent = label;
+        if (mode === 'ok') {
+          el.style.background = 'rgba(52,211,153,0.18)';
+          el.style.borderColor = '#34d399';
+          el.style.color = '#a7f3d0';
+        } else if (mode === 'local') {
+          el.style.background = 'rgba(251,191,36,0.18)';
+          el.style.borderColor = '#fbbf24';
+          el.style.color = '#fef3c7';
+        }
+      }
+
       async function ensureRoom(pin) {
-        if (!sb || !pin) return;
+        if (!sb || !pin) return false;
         try {
-          await sb.from('rooms').upsert({ pin, status: state.roomStatus, current_question: state.liveIndex });
-        } catch (e) {}
+          const { error } = await sb.from('rooms').upsert({ pin, status: state.roomStatus, current_question: state.liveIndex });
+          if (error) return false;
+          return true;
+        } catch (e) {
+          return false;
+        }
       }
 
       async function pushRoomState() {
@@ -1014,8 +1059,9 @@
       async function fetchRoomState(pin) {
         if (!sb || !pin) return;
         try {
-          const { data } = await sb.from('rooms').select('*').eq('pin', pin).single();
-          if (!data) return;
+          const { data, error } = await sb.from('rooms').select('*').eq('pin', pin).single();
+          if (error || !data) return;
+          setSyncStatus('ok', '📡 Verbonden met TV');
           const prevStatus = state.roomStatus;
           const prevQ = state.liveIndex;
           state.roomStatus = data.status || 'lobby';
@@ -1042,8 +1088,10 @@
       async function fetchTeamsForPin(pin) {
         if (!sb || !pin) return;
         try {
-          const { data } = await sb.from('teams').select('*').eq('room_pin', pin).order('created_at', { ascending: true });
+          const { data, error } = await sb.from('teams').select('*').eq('room_pin', pin).order('created_at', { ascending: true });
+          if (error) return;
           if (Array.isArray(data)) {
+            setSyncStatus('ok', '📡 Verbonden met TV');
             state.teams = data.map((row) => ({
               id: row.id,
               name: row.name,
@@ -1077,10 +1125,13 @@
       }
 
       async function saveTeamToDb(team) {
-        if (!sb || !state.pin) return;
+        if (!sb || !state.pin) {
+          setSyncStatus('local', '⚠️ Alleen lokaal');
+          return false;
+        }
         try {
           await ensureRoom(state.pin);
-          await sb.from('teams').upsert({
+          const { error } = await sb.from('teams').upsert({
             id: team.id,
             room_pin: state.pin,
             name: team.name,
@@ -1088,7 +1139,16 @@
             members: team.members || [],
             jokers: team.jokers || { fifty: true, double: true }
           });
-        } catch (e) {}
+          if (error) {
+            setSyncStatus('local', '⚠️ Alleen lokaal');
+            return false;
+          }
+          setSyncStatus('ok', '📡 Verbonden met TV');
+          return true;
+        } catch (e) {
+          setSyncStatus('local', '⚠️ Alleen lokaal');
+          return false;
+        }
       }
 
       async function deleteTeamFromDb(teamId) {
@@ -1126,7 +1186,7 @@
         el.textContent = msg;
         el.className = 'toast' + (isError ? ' error' : '');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
       }
 
       function setView(v) {
@@ -1203,11 +1263,25 @@
               </div>`).join('')
             : '<div style="color:#94a3b8;">Nog geen teams aangemeld.</div>';
         }
+
+        const joinForm = document.getElementById('playerJoinForm');
+        const joinedCard = document.getElementById('playerJoinedCard');
+        const summary = document.getElementById('joinedSummaryText');
         const goLiveBtn = document.getElementById('playerGoLiveBtn');
-        if (goLiveBtn) {
-          const started = state.roomStatus === 'playing' || state.roomStatus === 'revealed';
-          goLiveBtn.disabled = !started;
-          goLiveBtn.textContent = started ? '🎬 Naar de Live Quiz →' : '⏳ Wachten tot de host de quiz start...';
+        const started = state.roomStatus === 'playing' || state.roomStatus === 'revealed';
+
+        if (state.joinedTeamName) {
+          if (joinForm) joinForm.classList.add('hidden');
+          if (joinedCard) joinedCard.classList.remove('hidden');
+          if (summary) {
+            summary.innerHTML = started
+              ? `Team <strong>${escapeHtml(state.joinedTeamName)}</strong> is aangemeld! De quiz is begonnen — tik hieronder om mee te spelen.`
+              : `Team <strong>${escapeHtml(state.joinedTeamName)}</strong> doet mee met spelcode <strong>${escapeHtml(state.pin)}</strong>.<br/>Kijk op de TV — zodra de host start, springt jouw scherm vanzelf naar de eerste vraag!`;
+          }
+          if (goLiveBtn) goLiveBtn.classList.toggle('hidden', !started);
+        } else {
+          if (joinForm) joinForm.classList.remove('hidden');
+          if (joinedCard) joinedCard.classList.add('hidden');
         }
       }
 
@@ -1458,6 +1532,7 @@
           state.teams = [];
           state.activeTeamIndex = 0;
           state.answeredTeamIds = [];
+          state.joinedTeamName = '';
           SFX.click();
           saveState();
           renderAll();
@@ -1524,8 +1599,8 @@
 
         on('createTeamBtn', 'click', () => {
           const pinInput = document.getElementById('joinPinInput');
-          const pinVal = (pinInput && pinInput.value ? pinInput.value : '').trim() || state.pin;
-          if (!pinVal) return showToast('Vul eerst de spelcode in.', true);
+          const pinVal = (pinInput && pinInput.value ? pinInput.value : '').trim();
+          if (!pinVal) return showToast('Vul eerst de spelcode van het TV-scherm in.', true);
           const nameInput = document.getElementById('newTeamName');
           const name = (nameInput && nameInput.value ? nameInput.value : '').trim();
           if (!name) return showToast('Vul eerst een teamnaam in.', true);
@@ -1546,6 +1621,7 @@
           };
           state.teams.push(team);
           state.activeTeamIndex = state.teams.length - 1;
+          state.joinedTeamName = name;
           if (nameInput) nameInput.value = '';
           memberIds.forEach((id) => {
             const el = document.getElementById(id);
@@ -1556,7 +1632,12 @@
           renderAll();
           subscribeRoom(state.pin);
           saveTeamToDb(team).then(() => fetchRoomState(state.pin)).catch(() => {});
-          showToast(`Team "${name}" aangemeld!`);
+          showToast(`🎉 Team "${name}" is aangemeld!`);
+        });
+
+        on('joinAnotherTeamBtn', 'click', () => {
+          state.joinedTeamName = '';
+          renderPlayer();
         });
 
         on('playerGoLiveBtn', 'click', () => {
@@ -1661,7 +1742,7 @@
         });
 
         on('exportBackupBtn', 'click', () => {
-          const payload = { version: '2.4', exportedAt: new Date().toISOString(), questions: state.questions };
+          const payload = { version: '2.5', exportedAt: new Date().toISOString(), questions: state.questions };
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
