@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Patrick's Puinhoop — Flashy Editie</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
@@ -498,6 +499,13 @@
     (function () {
       'use strict';
 
+      // --- SUPABASE LIVE MULTIPLAYER KOPPELING ---
+      const SUPABASE_URL = 'https://kysntchoczyuxxuejrlh.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_by1IWwJYFulri_9pR-e0cA_3pDcwhZM';
+      const sb = (window.supabase && SUPABASE_URL && SUPABASE_KEY)
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+
       let audioCtx = null;
       let muted = false;
       let timerId = null;
@@ -603,6 +611,67 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({ teams: state.teams, questions: state.questions }));
         } catch (e) {}
+      }
+
+      async function syncRoomToSupabase(status = 'lobby') {
+        if (!sb) return;
+        try {
+          await sb.from('rooms').upsert({
+            pin: state.pin,
+            status,
+            current_question: state.liveIndex,
+            updated_at: new Date().toISOString()
+          });
+        } catch (e) {}
+      }
+
+      async function fetchTeamsForPin(pin) {
+        if (!sb || !pin) return;
+        try {
+          const { data, error } = await sb
+            .from('teams')
+            .select('*')
+            .eq('room_pin', pin)
+            .order('created_at', { ascending: true });
+          if (!error && Array.isArray(data)) {
+            state.teams = data.map((t) => ({
+              id: t.id,
+              name: t.name,
+              score: t.score || 0,
+              members: Array.isArray(t.members) ? t.members : [],
+              jokers: t.jokers || { fifty: true, double: true }
+            }));
+            saveState();
+            renderAll();
+          }
+        } catch (e) {}
+      }
+
+      let roomChannel = null;
+      function subscribeToRoom(pin) {
+        if (!sb || !pin) return;
+        if (roomChannel) {
+          sb.removeChannel(roomChannel);
+          roomChannel = null;
+        }
+        roomChannel = sb
+          .channel('pubquiz_' + pin)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: 'room_pin=eq.' + pin }, () => {
+            fetchTeamsForPin(pin);
+          })
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: 'pin=eq.' + pin }, (payload) => {
+            const row = payload && payload.new;
+            if (!row) return;
+            if (row.status === 'live' && state.view !== 'live') {
+              state.liveIndex = Number(row.current_question) || 0;
+              state.revealed = false;
+              state.roundBreak = false;
+              setView('live');
+              SFX.start();
+              startTimer();
+            }
+          })
+          .subscribe();
       }
 
       function getCtx() {
@@ -923,15 +992,28 @@
         on('navHome', 'click', () => setView('home'));
         on('navPlayer', 'click', () => setView('player'));
         on('navAdmin', 'click', () => setView('admin'));
-        on('navLobby', 'click', () => setView('lobby'));
+        on('navLobby', 'click', () => {
+          setView('lobby');
+          syncRoomToSupabase('lobby');
+          fetchTeamsForPin(state.pin);
+          subscribeToRoom(state.pin);
+        });
         on('navLive', 'click', () => { state.roundBreak = false; setView('live'); SFX.start(); startTimer(); });
         on('homePlayerBtn', 'click', () => setView('player'));
         on('homeAdminBtn', 'click', () => setView('admin'));
-        on('homeLiveBtn', 'click', () => setView('lobby'));
+        on('homeLiveBtn', 'click', () => {
+          setView('lobby');
+          syncRoomToSupabase('lobby');
+          fetchTeamsForPin(state.pin);
+          subscribeToRoom(state.pin);
+        });
 
         on('newPinBtn', 'click', () => {
           state.pin = String(Math.floor(1000 + Math.random() * 9000));
           SFX.click();
+          syncRoomToSupabase('lobby');
+          subscribeToRoom(state.pin);
+          fetchTeamsForPin(state.pin);
           renderLobby();
           showToast(`Nieuwe spelcode: ${state.pin}`);
         });
@@ -948,20 +1030,51 @@
           state.roundBreak = false;
           state.eliminatedOptions = [];
           state.doubleActive = false;
+          syncRoomToSupabase('live');
           setView('live');
           SFX.start();
           startTimer();
           showToast('De quiz is gestart!');
         });
+        on('createTeamBtn', 'click', async () => {
+          const pinInput = document.getElementById('joinPinInput');
+          const enteredPin = (pinInput ? pinInput.value.trim() : '') || state.pin;
+          const nameInput = document.getElementById('newTeamName');
+          const memberInput = document.getElementById('newTeamFirstMember');
+          const name = nameInput.value.trim();
+          if (!name) return showToast('Vul eerst een teamnaam in.', true);
+          const firstMember = memberInput.value.trim();
+          const newTeam = {
+            id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+            name,
+            score: 0,
+            members: firstMember ? [firstMember] : [],
+            jokers: { fifty: true, double: true }
+          };
+          state.pin = enteredPin;
+          state.teams.push(newTeam);
+          state.activeTeamIndex = state.teams.length - 1;
+          nameInput.value = '';
+          memberInput.value = '';
+          SFX.join();
+          saveState();
+          renderAll();
 
-        on('adminRoundTabs', 'click', (e) => {
-          const btn = e.target.closest('[data-round-tab]');
-          if (!btn) return;
-          state.adminFilterRound = btn.dataset.roundTab;
-          const indices = getFilteredAdminIndices();
-          if (indices.length) state.adminIndex = indices[0];
-          SFX.click();
-          renderAdmin();
+          if (sb) {
+            try {
+              await syncRoomToSupabase('lobby');
+              await sb.from('teams').insert({
+                id: newTeam.id,
+                room_pin: enteredPin,
+                name: newTeam.name,
+                score: 0,
+                members: newTeam.members,
+                jokers: newTeam.jokers
+              });
+              subscribeToRoom(enteredPin);
+            } catch (e) {}
+          }
+          showToast(`Team "${name}" aangemeld in de lobby (${enteredPin})!`);
         });
 
         on('adminQuestionList', 'click', (e) => {
@@ -1000,33 +1113,6 @@
           if (!btn) return;
           document.getElementById('newTeamName').value = btn.dataset.sugg;
           SFX.click();
-        });
-
-        on('createTeamBtn', 'click', () => {
-          const pinInput = document.getElementById('joinPinInput');
-          const enteredPin = pinInput ? pinInput.value.trim() : '';
-          if (enteredPin && enteredPin !== state.pin) {
-            return showToast(`Verkeerde spelcode! Gebruik ${state.pin}.`, true);
-          }
-          const nameInput = document.getElementById('newTeamName');
-          const memberInput = document.getElementById('newTeamFirstMember');
-          const name = nameInput.value.trim();
-          if (!name) return showToast('Vul eerst een teamnaam in.', true);
-          const firstMember = memberInput.value.trim();
-          state.teams.push({
-            id: 't_' + Date.now(),
-            name,
-            score: 0,
-            members: firstMember ? [firstMember] : [],
-            jokers: { fifty: true, double: true }
-          });
-          state.activeTeamIndex = state.teams.length - 1;
-          nameInput.value = '';
-          memberInput.value = '';
-          SFX.join();
-          saveState();
-          renderAll();
-          showToast(`Team "${name}" aangemeld in de lobby!`);
         });
 
         function addMember() {
@@ -1239,6 +1325,7 @@
       loadState();
       bindEvents();
       renderAll();
+      subscribeToRoom(state.pin);
     })();
   </script>
 </body>
