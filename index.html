@@ -5,16 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Patrick's Puinhoop — Flashy Editie</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #050816;
-      color: #f1f5f9;
-      min-height: 100vh;
-      overflow-x: hidden;
-      position: relative;
+    #bg3dCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+      display: block;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    body.shake { animation: screenShake 0.35s ease; }
+
+    .podium-col {
+      opacity: 0;
+      transform: translateY(40px) scale(0.92);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .podium-col.revealed {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .answered-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+      background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+    .team-check {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem; font-weight: 900;
+      background: rgba(16, 185, 129, 0.25); color: #34d399; border: 1px solid #34d399;
+      margin-right: 6px;
     }
 
     body::before {
@@ -306,6 +339,7 @@
   </style>
 </head>
 <body>
+  <canvas id="bg3dCanvas" aria-hidden="true"></canvas>
   <button id="muteBtn" class="mute-btn" title="Geluid aan/uit">🔊</button>
   <button id="audioUnlockBanner" class="audio-banner">🔊 Tik voor geluid</button>
 
@@ -397,8 +431,8 @@
             <span id="teamCountBadge" class="badge">0 teams</span>
           </div>
           <div id="playerTeamsList"></div>
-          <button id="playerGoLiveBtn" class="btn btn-primary btn-full" style="font-size:1.05rem; padding:14px; margin-top:14px;">
-            🎬 Naar de Live Quiz →
+          <button id="playerGoLiveBtn" class="btn btn-primary btn-full" style="font-size:1.05rem; padding:14px; margin-top:14px;" disabled>
+            ⏳ Wachten tot de host de quiz start...
           </button>
         </div>
       </div>
@@ -486,11 +520,13 @@
               <span id="liveRoundBadge" class="badge">Ronde</span>
               <span id="liveProgress" style="font-size:0.85rem; color:#94a3b8;">Vraag 1 / 100</span>
               <span id="livePointsBadge" class="badge" style="background:rgba(16,185,129,0.2); border-color:#34d399; color:#a7f3d0;">10 pt</span>
+              <span id="liveAnsweredBadge" class="answered-pill">📝 0 / 0 geantwoord</span>
             </div>
             <div class="row">
               <span id="liveTimer" class="timer">30s</span>
               <button id="joker5050Btn" class="btn btn-warning">50/50</button>
               <button id="joker2xBtn" class="btn btn-primary">2x Punten</button>
+              <button id="fullscreenBtn" class="btn btn-ghost" title="Volledig scherm (toets F)">⛶ TV</button>
             </div>
           </div>
 
@@ -520,15 +556,17 @@
               <button id="prevQBtn" class="btn btn-ghost">← Vorige</button>
               <button id="nextQBtn" class="btn btn-ghost">Volgende →</button>
             </div>
+            <span style="font-size:0.76rem; color:#94a3b8;">Sneltoetsen: <strong>Spatie</strong> = onthullen/volgende · <strong>1-4</strong> = A-D · <strong>F</strong> = TV</span>
             <button id="revealBtn" class="btn btn-primary">Antwoord onthullen</button>
           </div>
         </div>
 
         <div id="roundBreakCard" class="card hidden" style="text-align:center;">
           <h2 id="roundBreakTitle" style="margin-bottom:8px;">🏆 Podium tussenstand</h2>
-          <p style="color:#94a3b8; margin-bottom:10px;">Top 3 van dit moment:</p>
+          <p id="roundBreakHint" style="color:#94a3b8; margin-bottom:10px;">Spannende ontknoping: #3 → #2 → #1</p>
           <div id="roundBreakPodium" class="podium"></div>
           <div id="roundBreakStandings" style="margin-bottom:16px; text-align:left;"></div>
+          <button id="replayPodiumBtn" class="btn btn-warning btn-full" style="margin-bottom:8px;">🥁 Podium opnieuw onthullen</button>
           <button id="continueNextRoundBtn" class="btn btn-success btn-full">Verder naar volgende ronde →</button>
         </div>
 
@@ -634,6 +672,7 @@
       const state = {
         view: 'home',
         pin: String(Math.floor(1000 + Math.random() * 9000)),
+        roomStatus: 'lobby',
         teams: [],
         questions: buildDefaultQuestions(),
         activeTeamIndex: 0,
@@ -644,7 +683,8 @@
         revealed: false,
         roundBreak: false,
         eliminatedOptions: [],
-        doubleActive: false
+        doubleActive: false,
+        answeredTeamIds: []
       };
 
       function loadState() {
@@ -685,11 +725,22 @@
       async function fetchTeamsForPin(pin) {
         if (!sb || !pin) return;
         try {
-          const { data, error } = await sb
-            .from('teams')
-            .select('*')
-            .eq('room_pin', pin)
-            .order('created_at', { ascending: true });
+          const [teamsRes, roomRes] = await Promise.all([
+            sb.from('teams').select('*').eq('room_pin', pin).order('created_at', { ascending: true }),
+            sb.from('rooms').select('status').eq('pin', pin).maybeSingle()
+          ]);
+          const { data, error } = teamsRes;
+          if (roomRes && roomRes.data && roomRes.data.status) {
+            const wasLobby = state.roomStatus !== 'playing';
+            state.roomStatus = roomRes.data.status;
+            if (wasLobby && state.roomStatus === 'playing' && state.view === 'player') {
+              setView('live');
+              SFX.start();
+              startTimer();
+              showToast('🚀 De host heeft de quiz gestart!');
+              return;
+            }
+          }
           if (error) {
             console.warn('Supabase fetch error:', error);
             showToast('Kan teams niet laden uit Supabase: ' + error.message, true);
@@ -698,62 +749,251 @@
           if (Array.isArray(data)) {
             state.teams = data.map((row) => ({
               id: row.id,
-              name: row.name,
-              score: row.score || 0,
-              members: Array.isArray(row.members) ? row.members : [],
-              jokers: row.jokers || { fifty: true, double: true }
-            }));
-            renderLobby();
-            renderPlayer();
-            renderLive();
-          }
-        } catch (e) {
-          console.warn(e);
-          showToast('Supabase verbindingsfout bij ophalen teams.', true);
-        }
-      }
+      // --- 3D Vice City Neon Achtergrond (Three.js — GTA 6 vibe) ---
+      let scene3d = null;
+      let cam3d = null;
+      let renderer3d = null;
+      let grid3d = null;
+      let sun3d = null;
+      let skyline3d = [];
+      let palmTrees3d = [];
+      let fireworks3d = [];
+      let flash3d = 0;
+      let targetCamX = 0;
+      let targetCamY = 3.2;
+      let podiumOrbit = false;
 
-      function getCtx() {
-        if (!audioCtx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new AudioCtx();
-        }
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        return audioCtx;
-      }
-
-      function tone(freq, duration = 0.12, type = 'sine', volume = 0.2, delay = 0) {
-        if (muted) return;
+      function init3D() {
+        if (!window.THREE) return;
+        const canvas = document.getElementById('bg3dCanvas');
+        if (!canvas) return;
         try {
-          const ctx = getCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = type;
-          osc.frequency.value = freq;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          const now = ctx.currentTime + delay;
-          gain.gain.setValueAtTime(0, now);
-          gain.gain.linearRampToValueAtTime(volume, now + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-          osc.start(now);
-          osc.stop(now + duration + 0.04);
-        } catch (e) {}
+          scene3d = new THREE.Scene();
+          scene3d.fog = new THREE.FogExp2(0x140529, 0.018);
+
+          cam3d = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
+          cam3d.position.set(0, 3.2, 10);
+
+          renderer3d = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+          renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer3d.setSize(window.innerWidth, window.innerHeight);
+
+          // Neon Vice City snelweg-grid
+          grid3d = new THREE.GridHelper(160, 80, 0xff2a85, 0x00f5d4);
+          grid3d.position.y = -2;
+          scene3d.add(grid3d);
+
+          // GTA 6 zonsondergang (roze/oranje zon)
+          const sunGeo = new THREE.CircleGeometry(16, 48);
+          const sunMat = new THREE.MeshBasicMaterial({ color: 0xff6b9d });
+          sun3d = new THREE.Mesh(sunGeo, sunMat);
+          sun3d.position.set(0, 11, -78);
+          scene3d.add(sun3d);
+
+          // Neon-skyline (wolkenkrabbers links & rechts)
+          skyline3d = [];
+          const bColors = [0x1b0a33, 0x120624, 0x240b42];
+          const edgeColors = [0xff2a85, 0x00f5d4, 0xfbbf24, 0xa855f7];
+          for (let i = 0; i < 28; i++) {
+            const side = i % 2 === 0 ? -1 : 1;
+            const w = 3 + Math.random() * 4;
+            const h = 8 + Math.random() * 24;
+            const d = 3 + Math.random() * 4;
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = new THREE.MeshBasicMaterial({ color: bColors[i % bColors.length] });
+            const mesh = new THREE.Mesh(geo, mat);
+            const edgeGeo = new THREE.EdgesGeometry(geo);
+            const edgeMat = new THREE.LineBasicMaterial({ color: edgeColors[i % edgeColors.length] });
+            mesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
+            mesh.position.set(side * (12 + Math.random() * 22), h / 2 - 2, -i * 4.5 + 8);
+            scene3d.add(mesh);
+            skyline3d.push(mesh);
+          }
+
+          // Gestileerde Vice City palmbomen langs de weg
+          palmTrees3d = [];
+          for (let i = 0; i < 16; i++) {
+            const side = i % 2 === 0 ? -1 : 1;
+            const group = new THREE.Group();
+            const trunk = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.16, 0.28, 7, 6),
+              new THREE.MeshBasicMaterial({ color: 0x110520 })
+            );
+            trunk.position.y = 3.5;
+            group.add(trunk);
+            const leafMat = new THREE.MeshBasicMaterial({ color: side < 0 ? 0xff2a85 : 0x00f5d4 });
+            for (let l = 0; l < 5; l++) {
+              const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.2, 4), leafMat);
+              leaf.position.set(0, 7, 0);
+              leaf.rotation.z = 1.1;
+              leaf.rotation.y = (l / 5) * Math.PI * 2;
+              group.add(leaf);
+            }
+            group.position.set(side * 8.5, -2, -i * 8 + 6);
+            scene3d.add(group);
+            palmTrees3d.push(group);
+          }
+
+          // Sterrenhemel / neon-deeltjes
+          const starGeo = new THREE.BufferGeometry();
+          const starCount = 260;
+          const positions = new Float32Array(starCount * 3);
+          for (let i = 0; i < starCount; i++) {
+            positions[i * 3] = (Math.random() - 0.5) * 140;
+            positions[i * 3 + 1] = Math.random() * 45 + 1;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 120 - 20;
+          }
+          starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+          const starMat = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.45 });
+          scene3d.add(new THREE.Points(starGeo, starMat));
+
+          window.addEventListener('resize', () => {
+            if (!cam3d || !renderer3d) return;
+            cam3d.aspect = window.innerWidth / window.innerHeight;
+            cam3d.updateProjectionMatrix();
+            renderer3d.setSize(window.innerWidth, window.innerHeight);
+          });
+
+          const animate3D = () => {
+            requestAnimationFrame(animate3D);
+            const t = performance.now() * 0.001;
+            const speed = podiumOrbit ? 0.14 : 0.22;
+            if (grid3d) grid3d.position.z = (t * 6.5) % 2;
+
+            // Skyline & palmbomen rijden rustig langs je heen
+            skyline3d.forEach((b) => {
+              b.position.z += speed;
+              if (b.position.z > 14) b.position.z = -112;
+            });
+            palmTrees3d.forEach((p) => {
+              p.position.z += speed * 1.15;
+              if (p.position.z > 12) p.position.z = -116;
+            });
+
+            if (podiumOrbit) {
+              cam3d.position.x = Math.sin(t * 0.7) * 6.5;
+              cam3d.position.y = 4.5 + Math.sin(t * 0.9) * 0.7;
+            } else {
+              cam3d.position.x += (targetCamX - cam3d.position.x) * 0.04;
+              cam3d.position.y += (targetCamY - cam3d.position.y) * 0.04;
+            }
+            cam3d.lookAt(0, 1.5, -24);
+
+            if (sun3d) {
+              const s = 1 + Math.sin(t * 1.2) * 0.03 + flash3d * 0.18;
+              sun3d.scale.set(s, s, 1);
+            }
+            flash3d *= 0.92;
+
+            // Update 3D vuurwerk & confetti
+            for (let i = fireworks3d.length - 1; i >= 0; i--) {
+              const p = fireworks3d[i];
+              p.mesh.position.add(p.vel);
+              p.vel.y -= 0.012;
+              p.mesh.rotation.x += p.rot;
+              p.mesh.rotation.y += p.rot;
+              p.life -= 0.015;
+              p.mesh.material.opacity = Math.max(0, p.life);
+              if (p.life <= 0) {
+                scene3d.remove(p.mesh);
+                fireworks3d.splice(i, 1);
+              }
+            }
+
+            renderer3d.render(scene3d, cam3d);
+          };
+          animate3D();
+        } catch (e) {
+          console.warn('3D achtergrond overgeslagen:', e);
+        }
       }
 
-      const SFX = {
-        click: () => tone(600, 0.04, 'square', 0.1, 0),
-        join: () => { tone(880, 0.1, 'sine', 0.2, 0); tone(1174, 0.14, 'sine', 0.2, 0.07); },
-        start: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.16, 'triangle', 0.22, i * 0.08)),
-        correct: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.25, i * 0.07)),
-        wrong: () => { tone(220, 0.25, 'sawtooth', 0.22, 0); tone(165, 0.35, 'sawtooth', 0.2, 0.14); },
-        tick: () => tone(880, 0.05, 'square', 0.12, 0)
-      };
+      function spawn3DFireworks(bursts = 3) {
+        if (!scene3d || !window.THREE) return;
+        const colors = [0xfbbf24, 0xec4899, 0x34d399, 0x60a5fa, 0xa855f7, 0xf87171];
+        for (let b = 0; b < bursts; b++) {
+          const ox = (Math.random() - 0.5) * 18;
+          const oy = 3 + Math.random() * 6;
+          const oz = -8 - Math.random() * 14;
+          for (let i = 0; i < 28; i++) {
+            const geo = new THREE.BoxGeometry(0.32, 0.32, 0.08);
+            const mat = new THREE.MeshBasicMaterial({
+              color: colors[Math.floor(Math.random() * colors.length)],
+              transparent: true,
+              opacity: 1
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(ox, oy, oz);
+            scene3d.add(mesh);
+            const speed = 0.14 + Math.random() * 0.24;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = (Math.random() - 0.35) * Math.PI;
+            fireworks3d.push({
+              mesh,
+              vel: new THREE.Vector3(
+                Math.cos(theta) * Math.cos(phi) * speed,
+                Math.sin(phi) * speed + 0.12,
+                Math.sin(theta) * Math.cos(phi) * speed
+              ),
+              rot: (Math.random() - 0.5) * 0.25,
+              life: 1.0 + Math.random() * 0.4
+            });
+          }
+        }
+      }
 
-      function unlockAudio() {
-        try { getCtx(); } catch (e) {}
-        const b = document.getElementById('audioUnlockBanner');
-        if (b) b.classList.add('hidden');
+      function trigger3DCameraShift() {
+        targetCamX = (Math.random() - 0.5) * 7;
+        targetCamY = 2.6 + Math.random() * 2.2;
+      }
+
+      let podiumTimers = [];
+      function runPodiumReveal() {
+        podiumTimers.forEach((id) => clearTimeout(id));
+        podiumTimers = [];
+        podiumOrbit = true;
+        const cols = [
+          document.querySelector('.podium-3'),
+          document.querySelector('.podium-2'),
+          document.querySelector('.podium-1')
+        ].filter(Boolean);
+        cols.forEach((c) => c.classList.remove('revealed'));
+
+        const hint = document.getElementById('roundBreakHint');
+        if (hint) hint.textContent = '🥁 Tromgeroffel... eerst nummer 3!';
+
+        // Stap 1: #3
+        SFX.drumroll(900);
+        podiumTimers.push(setTimeout(() => {
+          const c3 = document.querySelector('.podium-3');
+          if (c3) c3.classList.add('revealed');
+          SFX.join();
+          if (hint) hint.textContent = '🥁 Nu nummer 2...';
+        }, 1000));
+
+        // Stap 2: #2
+        podiumTimers.push(setTimeout(() => {
+          SFX.drumroll(900);
+        }, 1700));
+        podiumTimers.push(setTimeout(() => {
+          const c2 = document.querySelector('.podium-2');
+          if (c2) c2.classList.add('revealed');
+          SFX.join();
+          if (hint) hint.textContent = '🥁 En de nummer 1 is...';
+        }, 2700));
+
+        // Stap 3: #1 + 3D-vuurwerk & confetti
+        podiumTimers.push(setTimeout(() => {
+          SFX.drumroll(1100);
+        }, 3400));
+        podiumTimers.push(setTimeout(() => {
+          const c1 = document.querySelector('.podium-1');
+          if (c1) c1.classList.add('revealed');
+          SFX.fanfare();
+          flash3d = 1.4;
+          spawn3DFireworks(5);
+          if (hint) hint.textContent = '🎉 Gefeliciteerd!';
+        }, 4600));
       }
 
       function generateNames() {
@@ -784,6 +1024,11 @@
 
       function subscribeRoom(pin) {
         if (!sb || !pin) return;
+        // Canvas / iframe previews blokkeren vaak WebSockets (wss://).
+        // Gebruik dan veilig de 3-seconden auto-refresh (polling) zonder foutmelding.
+        if (window.location.protocol === 'blob:' || window.location.hostname === '' || /googleusercontent|canvas|localhost/i.test(window.location.hostname)) {
+          return;
+        }
         if (sbChannel) {
           try { sb.removeChannel(sbChannel); } catch (e) {}
           sbChannel = null;
@@ -796,14 +1041,14 @@
             })
             .subscribe();
         } catch (e) {
-          console.warn('Realtime fout:', e);
+          console.warn('Realtime WebSocket niet toegestaan, polling blijft actief:', e);
         }
       }
 
       function startLobbyPolling() {
         clearInterval(lobbyPollTimer);
         lobbyPollTimer = setInterval(() => {
-          if (state.view === 'lobby' && state.pin) {
+          if ((state.view === 'lobby' || state.view === 'player') && state.pin) {
             fetchTeamsForPin(state.pin);
           }
         }, 3000);
@@ -821,6 +1066,9 @@
         if (v === 'lobby') {
           ensureRoom(state.pin).then(() => fetchTeamsForPin(state.pin));
           subscribeRoom(state.pin);
+          startLobbyPolling();
+        } else if (v === 'player') {
+          if (state.pin) fetchTeamsForPin(state.pin);
           startLobbyPolling();
         } else {
           clearInterval(lobbyPollTimer);
@@ -886,6 +1134,15 @@
       function renderPlayer() {
         const badge = document.getElementById('teamCountBadge');
         if (badge) badge.textContent = `${state.teams.length} team${state.teams.length === 1 ? '' : 's'}`;
+
+        const goLiveBtn = document.getElementById('playerGoLiveBtn');
+        if (goLiveBtn) {
+          const started = state.roomStatus === 'playing';
+          goLiveBtn.disabled = !started;
+          goLiveBtn.textContent = started
+            ? '🎬 Naar de Live Quiz →'
+            : '⏳ Wachten tot de host de quiz start...';
+        }
 
         const select = document.getElementById('memberTeamSelect');
         if (select) {
@@ -980,6 +1237,10 @@
         document.getElementById('liveRoundBadge').textContent = q.round;
         document.getElementById('liveProgress').textContent = `Vraag ${state.liveIndex + 1} / ${state.questions.length}`;
         document.getElementById('livePointsBadge').textContent = `${state.doubleActive ? q.points * 2 : q.points} pt`;
+        const ansBadge = document.getElementById('liveAnsweredBadge');
+        if (ansBadge) {
+          ansBadge.textContent = `📝 ${state.answeredTeamIds.length} / ${state.teams.length} geantwoord`;
+        }
         document.getElementById('livePrompt').textContent = q.prompt;
         updateTimerUI();
 
@@ -1004,6 +1265,8 @@
               .slice(3)
               .map((t, i) => `<div class="team-row" style="cursor:default;"><strong>#${i + 4} ${t.name}</strong><span class="team-score">${t.score}</span></div>`)
               .join('');
+          } else {
+            podiumOrbit = false;
           }
         }
 
@@ -1026,6 +1289,35 @@
             maskWrap.classList.add('hidden');
             revealWrap.classList.add('hidden');
           }
+        } else {
+          audioBox.classList.add('hidden');
+        }
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const colorCls = ['option-a', 'option-b', 'option-c', 'option-d'];
+        document.getElementById('liveOptions').innerHTML = q.options.map((opt, i) => {
+          const elim = state.eliminatedOptions.includes(i);
+          const cls = ['option', colorCls[i]];
+          if (elim) cls.push('eliminated');
+          if (state.revealed) cls.push(i === q.correctIndex ? 'correct' : 'wrong');
+          return `<button data-opt="${i}" class="${cls.join(' ')}" ${state.revealed || elim ? 'disabled' : ''}>
+            <span class="opt-key">${letters[i]}</span>
+            <span>${opt}</span>
+          </button>`;
+        }).join('');
+
+        const team = state.teams[state.activeTeamIndex];
+        document.getElementById('joker5050Btn').disabled = !team || !team.jokers.fifty || state.revealed;
+        document.getElementById('joker2xBtn').disabled = !team || !team.jokers.double || state.revealed;
+
+        document.getElementById('scoreboardList').innerHTML = state.teams.map((t, i) => {
+          const answered = state.answeredTeamIds.includes(t.id);
+          return `<button data-team="${i}" class="team-row ${i === state.activeTeamIndex ? 'active' : ''}">
+            <span style="font-weight:700; display:flex; align-items:center;">${answered ? '<span class="team-check" title="Heeft al geantwoord">✓</span>' : ''}${t.name}</span>
+            <span class="team-score">${t.score}</span>
+          </button>`;
+        }).join('');
+      }
         } else {
           audioBox.classList.add('hidden');
         }
@@ -1084,6 +1376,9 @@
         on('homePlayerBtn', 'click', () => setView('player'));
         on('homeAdminBtn', 'click', () => setView('admin'));
         on('playerGoLiveBtn', 'click', () => {
+          if (state.roomStatus !== 'playing') {
+            return showToast('Wacht nog even tot de host de quiz start.', true);
+          }
           state.roundBreak = false;
           setView('live');
           SFX.start();
@@ -1122,12 +1417,18 @@
             })), { onConflict: 'id' });
           }
           SFX.join();
-          renderAll();
+          renderLobby();
           showToast('5 testteams toegevoegd!');
         });
 
-        on('hostStartQuizBtn', 'click', () => {
+        on('hostStartQuizBtn', 'click', async () => {
           if (!state.teams.length) return showToast('Wacht tot minimaal 1 team is aangemeld.', true);
+          state.roomStatus = 'playing';
+          if (sb && state.pin) {
+            try {
+              await sb.from('rooms').update({ status: 'playing' }).eq('pin', state.pin);
+            } catch (e) { console.warn(e); }
+          }
           state.liveIndex = 0;
           state.revealed = false;
           state.roundBreak = false;
@@ -1302,6 +1603,9 @@
           const chosen = Number(btn.dataset.opt);
           const q = state.questions[state.liveIndex];
           const team = state.teams[state.activeTeamIndex];
+          if (team && !state.answeredTeamIds.includes(team.id)) {
+            state.answeredTeamIds.push(team.id);
+          }
           state.revealed = true;
           if (chosen === q.correctIndex) {
             const pts = state.doubleActive ? q.points * 2 : q.points;
@@ -1309,9 +1613,14 @@
               team.score += pts;
               if (sb) await sb.from('teams').update({ score: team.score }).eq('id', team.id);
             }
+            flash3d = 1.2;
+            spawn3DFireworks(2);
             SFX.correct();
             showToast(`Goed! +${pts} punten voor ${team ? team.name : 'team'}.`);
           } else {
+            document.body.classList.remove('shake');
+            void document.body.offsetWidth;
+            document.body.classList.add('shake');
             SFX.wrong();
             showToast('Helaas, fout antwoord.', true);
           }
@@ -1341,9 +1650,18 @@
         });
 
         on('revealBtn', 'click', () => { state.revealed = true; renderLive(); });
-        on('continueNextRoundBtn', 'click', () => { state.roundBreak = false; renderLive(); startTimer(); });
+        on('replayPodiumBtn', 'click', () => runPodiumReveal());
+        on('continueNextRoundBtn', 'click', () => { state.roundBreak = false; podiumOrbit = false; renderLive(); startTimer(); });
         on('prevQBtn', 'click', () => moveQ(-1));
         on('nextQBtn', 'click', () => moveQ(1));
+
+        on('fullscreenBtn', 'click', () => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        });
 
         function moveQ(delta) {
           const prevRound = (state.questions[state.liveIndex] || {}).round;
@@ -1352,6 +1670,8 @@
           state.eliminatedOptions = [];
           state.doubleActive = false;
           state.revealed = false;
+          state.answeredTeamIds = [];
+          trigger3DCameraShift();
           if (bgAudio) bgAudio.pause();
           const playBtn = document.getElementById('playAudioBtn');
           if (playBtn) playBtn.textContent = '▶ Play';
@@ -1359,9 +1679,11 @@
             state.roundBreak = true;
             clearInterval(timerId);
             renderLive();
+            setTimeout(() => runPodiumReveal(), 120);
             return;
           }
           state.roundBreak = false;
+          podiumOrbit = false;
           renderLive();
           startTimer();
         }
@@ -1398,11 +1720,45 @@
           }
           showToast('Geen audiobestand of Spotify-link ingesteld bij Beheerder.', true);
         });
+
+        // Sneltoetsen voor de Host: Spatie, 1-4 en F (volledig scherm)
+        document.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          if (e.key === 'f' || e.key === 'F') {
+            if (!document.fullscreenElement) {
+              document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+              document.exitFullscreen?.().catch(() => {});
+            }
+            return;
+          }
+          if (state.view !== 'live') return;
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (state.roundBreak) {
+              state.roundBreak = false;
+              podiumOrbit = false;
+              renderLive();
+              startTimer();
+            } else if (!state.revealed) {
+              state.revealed = true;
+              renderLive();
+            } else {
+              moveQ(1);
+            }
+          } else if (['1', '2', '3', '4'].includes(e.key) && !state.revealed && !state.roundBreak) {
+            const idx = Number(e.key) - 1;
+            const btn = document.querySelector(`#liveOptions [data-opt="${idx}"]`);
+            if (btn) btn.click();
+          }
+        });
       }
 
       loadState();
       bindEvents();
       renderAll();
+      init3D();
     })();
   </script>
 </body>
