@@ -3,20 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Patrick's Puinhoop — Flashy Editie</title>
+  <title>Patrick's Puinhoop — 3D Vice City Edition v1.5</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(180deg, #070214 0%, #14042b 55%, #22063e 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
 
     #bg3dCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: -1;
+      z-index: 0;
       pointer-events: none;
       display: block;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 64, 150, 0.22), transparent 45%),
+        radial-gradient(circle at 20% 25%, rgba(0, 245, 212, 0.14), transparent 40%),
+        radial-gradient(circle at 80% 30%, rgba(168, 85, 247, 0.18), transparent 42%);
+      z-index: 1;
+      pointer-events: none;
     }
 
     @keyframes screenShake {
@@ -28,49 +48,9 @@
     }
     body.shake { animation: screenShake 0.35s ease; }
 
-    .podium-col {
-      opacity: 0;
-      transform: translateY(40px) scale(0.92);
-      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .podium-col.revealed {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-    .answered-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
-      background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.5);
-      color: #a7f3d0;
-    }
-    .team-check {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem; font-weight: 900;
-      background: rgba(16, 185, 129, 0.25); color: #34d399; border: 1px solid #34d399;
-      margin-right: 6px;
-    }
-
-    body::before {
-      content: '';
-      position: fixed;
-      inset: -50%;
-      background:
-        radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.35), transparent 45%),
-        radial-gradient(circle at 80% 30%, rgba(236, 72, 153, 0.3), transparent 45%),
-        radial-gradient(circle at 50% 80%, rgba(59, 130, 246, 0.35), transparent 50%),
-        radial-gradient(circle at 10% 90%, rgba(16, 185, 129, 0.25), transparent 45%);
-      animation: auroraMove 14s ease-in-out infinite alternate;
-      z-index: -2;
-      filter: blur(40px);
-    }
-
-    @keyframes auroraMove {
-      0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
-      50%  { transform: translate(-4%, 3%) rotate(4deg) scale(1.08); }
-      100% { transform: translate(3%, -3%) rotate(-4deg) scale(1.05); }
-    }
-
     .app {
+      position: relative;
+      z-index: 2;
       max-width: 1180px;
       margin: 0 auto;
       padding: 20px 16px 60px;
@@ -79,42 +59,60 @@
     .mute-btn {
       position: fixed; top: 14px; right: 14px; z-index: 1000;
       width: 46px; height: 46px; border-radius: 50%;
-      background: rgba(30,41,59,0.92);
-      border: 1px solid rgba(148,163,184,0.35);
-      color: #f1f5f9; font-size: 1.2rem; cursor: pointer;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 42, 133, 0.5);
+      color: #f8fafc; font-size: 1.2rem; cursor: pointer;
     }
 
     .audio-banner {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: rgba(168, 85, 247, 0.95); color: white;
-      padding: 10px 20px; border-radius: 20px; font-weight: 700; font-size: 0.9rem;
-      cursor: pointer; z-index: 1000; border: none;
+      background: linear-gradient(90deg, #ff2a85, #7c3aed);
+      color: #fff; padding: 10px 20px; border-radius: 999px;
+      font-weight: 800; font-size: 0.9rem; cursor: pointer;
+      z-index: 1000; border: none;
+      box-shadow: 0 8px 24px rgba(255, 42, 133, 0.45);
     }
 
     .title {
       text-align: center;
-      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-size: clamp(2.1rem, 5.5vw, 3.5rem);
       font-weight: 900;
       letter-spacing: -1px;
-      background: linear-gradient(135deg, #fbbf24 0%, #f97316 25%, #ec4899 50%, #8b5cf6 75%, #3b82f6 100%);
+      background: linear-gradient(135deg, #fde047 0%, #fb923c 30%, #ff2a85 65%, #00f5d4 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
       margin-bottom: 6px;
+      filter: drop-shadow(0 4px 18px rgba(255, 42, 133, 0.35));
     }
 
-    .subtitle { text-align: center; color: #94a3b8; margin-bottom: 20px; font-size: 0.95rem; }
+    .subtitle {
+      text-align: center;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .ver-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid #34d399;
+      color: #a7f3d0;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
 
     .card {
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.94));
-      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(20, 12, 42, 0.84), rgba(10, 6, 26, 0.92));
+      border-radius: 22px;
       padding: 20px;
       margin-bottom: 14px;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      backdrop-filter: blur(14px);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transform-style: preserve-3d;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 42, 133, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
     .btn {
@@ -126,62 +124,57 @@
       font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.65), 0 10px 20px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 5px 0 rgba(8, 4, 20, 0.7), 0 10px 20px rgba(0, 0, 0, 0.35);
       transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
     }
-    .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
-    .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(15, 23, 42, 0.65), 0 4px 10px rgba(0, 0, 0, 0.3); }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+    .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(8, 4, 20, 0.7); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: linear-gradient(180deg, #a855f7 0%, #7c3aed 55%, #5b21b6 100%); }
+    .btn-primary { background: linear-gradient(180deg, #ec4899 0%, #a855f7 55%, #6d28d9 100%); }
     .btn-success { background: linear-gradient(180deg, #34d399 0%, #10b981 55%, #047857 100%); }
     .btn-danger  { background: linear-gradient(180deg, #f87171 0%, #ef4444 55%, #b91c1c 100%); }
-    .btn-warning { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 55%, #b45309 100%); color: #1c1000; }
-    .btn-ghost   { background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.35); }
+    .btn-warning { background: linear-gradient(180deg, #fde047 0%, #f59e0b 55%, #b45309 100%); color: #1c1000; }
+    .btn-ghost   { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); color: #f8fafc; }
     .btn-full    { width: 100%; }
 
     .nav-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 18px; }
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 760px) {
-      .grid-2 { grid-template-columns: 1fr 1fr; }
-      .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
-    }
+    @media (min-width: 760px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
 
     input, textarea, select {
       width: 100%;
       padding: 11px 12px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      background: rgba(2, 6, 23, 0.85);
-      color: #f1f5f9;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(5, 2, 16, 0.88);
+      color: #f8fafc;
       font-size: 0.95rem;
       margin-bottom: 10px;
       font-family: inherit;
     }
 
-    label { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
+    label { display: block; font-size: 0.78rem; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
     .hidden { display: none !important; }
 
     .toast {
       padding: 12px 16px; border-radius: 12px; margin-bottom: 14px;
-      font-weight: 600; font-size: 0.9rem;
-      background: rgba(30, 27, 75, 0.92);
-      border: 1px solid rgba(168, 85, 247, 0.6);
-      color: #f5f3ff;
+      font-weight: 700; font-size: 0.9rem;
+      background: rgba(30, 14, 64, 0.95);
+      border: 1px solid rgba(255, 42, 133, 0.65);
+      color: #f8fafc;
       text-align: center;
     }
-    .toast.error { background: rgba(127, 29, 29, 0.92); border-color: #f87171; }
+    .toast.error { background: rgba(127, 29, 29, 0.95); border-color: #f87171; }
 
     .option {
       display: flex; align-items: center; gap: 10px; width: 100%;
       padding: 14px; border-radius: 14px; cursor: pointer;
-      border: 1px solid rgba(255,255,255,0.2);
-      color: #f1f5f9; text-align: left; font-size: 0.98rem; font-weight: 700;
-      box-shadow: 0 6px 0 rgba(0,0,0,0.4), 0 12px 24px rgba(0,0,0,0.35);
-      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #ffffff; text-align: left; font-size: 0.98rem; font-weight: 700;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.45), 0 12px 24px rgba(0,0,0,0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
     }
     .option:hover:not(:disabled) { transform: translateY(-3px) scale(1.01); filter: brightness(1.08); }
-    .option:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
     .option-a { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
     .option-b { background: linear-gradient(180deg, #f59e0b, #b45309); }
     .option-c { background: linear-gradient(180deg, #10b981, #047857); }
@@ -192,109 +185,102 @@
 
     .opt-key {
       width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
-      background: rgba(15, 23, 42, 0.7); display: inline-flex;
+      background: rgba(15, 23, 42, 0.72); display: inline-flex;
       align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem;
     }
 
     .timer-bar-wrap {
       width: 100%; height: 10px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.9); overflow: hidden;
-      margin-bottom: 14px; border: 1px solid rgba(148,163,184,0.2);
+      background: rgba(5, 2, 16, 0.9); overflow: hidden;
+      margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.16);
     }
     .timer-bar-fill {
       height: 100%; width: 100%; border-radius: 999px;
-      background: linear-gradient(90deg, #22c55e, #fbbf24);
+      background: linear-gradient(90deg, #00f5d4, #fde047);
       transition: width 0.9s linear, background 0.3s ease;
     }
     .timer-bar-fill.mid { background: linear-gradient(90deg, #fbbf24, #f97316); }
-    .timer-bar-fill.low { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    .timer-bar-fill.low { background: linear-gradient(90deg, #ff2a85, #dc2626); }
 
     .live-layout { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
-    @media (min-width: 900px) {
-      .live-layout { grid-template-columns: minmax(0, 1fr) 310px; }
-    }
+    @media (min-width: 900px) { .live-layout { grid-template-columns: minmax(0, 1fr) 310px; } }
 
     .podium {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 12px;
-      margin: 18px 0 20px;
-      min-height: 170px;
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: 12px; margin: 18px 0 20px; min-height: 170px;
     }
     .podium-col {
-      flex: 1;
-      max-width: 150px;
-      border-radius: 16px 16px 8px 8px;
-      padding: 12px 8px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+      flex: 1; max-width: 150px;
+      border-radius: 16px 16px 8px 8px; padding: 12px 8px;
+      text-align: center; display: flex; flex-direction: column; justify-content: flex-start;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+      opacity: 0; transform: translateY(40px) scale(0.92);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .podium-1 { height: 155px; background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%); color: #1c1000; }
+    .podium-col.revealed { opacity: 1; transform: translateY(0) scale(1); }
+    .podium-1 { height: 155px; background: linear-gradient(180deg, #fde047 0%, #d97706 100%); color: #1c1000; }
     .podium-2 { height: 125px; background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%); color: #0f172a; }
-    .podium-3 { height: 100px; background: linear-gradient(180deg, #f59e0b 0%, #92400e 100%); color: #fff; }
+    .podium-3 { height: 100px; background: linear-gradient(180deg, #fb923c 0%, #9a3412 100%); color: #fff; }
     .podium-rank { font-size: 1.5rem; font-weight: 900; }
     .podium-name { font-size: 0.85rem; font-weight: 800; margin: 4px 0; word-break: break-word; }
-    .podium-pts { font-size: 0.95rem; font-weight: 900; opacity: 0.9; }
+    .podium-pts { font-size: 0.95rem; font-weight: 900; }
+
+    .answered-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+      background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.5); color: #a7f3d0;
+    }
+    .team-check {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem; font-weight: 900;
+      background: rgba(16, 185, 129, 0.25); color: #34d399; border: 1px solid #34d399; margin-right: 6px;
+    }
 
     .admin-layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
-    @media (min-width: 900px) {
-      .admin-layout { grid-template-columns: 360px minmax(0, 1fr); }
-    }
+    @media (min-width: 900px) { .admin-layout { grid-template-columns: 360px minmax(0, 1fr); } }
     .round-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .round-tab {
       padding: 7px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
-      border: 1px solid rgba(148,163,184,0.28); background: rgba(15,23,42,0.7);
-      color: #cbd5e1; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(10,6,26,0.75); color: #cbd5e1; cursor: pointer;
     }
     .round-tab.active {
-      background: linear-gradient(135deg, #a855f7, #6366f1);
-      border-color: #c4b5fd; color: #ffffff;
+      background: linear-gradient(135deg, #ff2a85, #7c3aed); border-color: #f9a8d4; color: #fff;
     }
-    .admin-q-list {
-      max-height: 520px; overflow-y: auto; padding-right: 4px;
-      display: flex; flex-direction: column; gap: 6px;
-    }
+    .admin-q-list { max-height: 520px; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 6px; }
     .admin-q-item {
       width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px;
-      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148,163,184,0.18);
-      color: #e2e8f0; cursor: pointer; display: flex; gap: 10px; align-items: flex-start;
+      background: rgba(10,6,26,0.78); border: 1px solid rgba(255,255,255,0.14);
+      color: #f1f5f9; cursor: pointer; display: flex; gap: 10px; align-items: flex-start;
     }
-    .admin-q-item.active {
-      border-color: #a855f7; background: rgba(88, 28, 135, 0.35);
-      box-shadow: 0 0 0 1px rgba(168,85,247,0.5);
-    }
+    .admin-q-item.active { border-color: #ff2a85; background: rgba(120, 20, 80, 0.35); }
     .admin-q-num {
-      min-width: 34px; font-weight: 800; font-size: 0.8rem; color: #fbbf24;
-      background: rgba(251,191,36,0.12); border-radius: 8px; padding: 3px 6px; text-align: center;
+      min-width: 34px; font-weight: 800; font-size: 0.8rem; color: #fde047;
+      background: rgba(253,224,71,0.14); border-radius: 8px; padding: 3px 6px; text-align: center;
     }
     .admin-q-text { font-size: 0.86rem; line-height: 1.35; flex: 1; }
     .admin-q-meta { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
 
     .team-row {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 12px 14px; width: 100%; text-align: left; color: #f1f5f9;
-      background: linear-gradient(135deg, rgba(51,65,85,0.85), rgba(30,41,59,0.85));
+      padding: 12px 14px; width: 100%; text-align: left; color: #f8fafc;
+      background: linear-gradient(135deg, rgba(40, 24, 72, 0.85), rgba(20, 12, 42, 0.9));
       border-radius: 12px; margin-bottom: 8px;
-      border: 1px solid rgba(148,163,184,0.2); cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.16); cursor: pointer;
     }
-    .team-row.active { border-color: #a855f7; box-shadow: 0 0 0 2px rgba(168,85,247,0.35); }
-    .team-score { font-size: 1.4rem; font-weight: 900; color: #fbbf24; }
+    .team-row.active { border-color: #00f5d4; box-shadow: 0 0 0 2px rgba(0,245,212,0.35); }
+    .team-score { font-size: 1.4rem; font-weight: 900; color: #fde047; }
 
     .timer {
-      font-size: 1.6rem; font-weight: 900; color: #fbbf24;
+      font-size: 1.6rem; font-weight: 900; color: #fde047;
       padding: 4px 14px; border-radius: 12px;
-      background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(251,191,36,0.35);
+      background: rgba(5, 2, 16, 0.85); border: 1px solid rgba(253,224,71,0.4);
     }
-    .timer.low { color: #f87171; border-color: #ef4444; }
+    .timer.low { color: #ff2a85; border-color: #ff2a85; }
 
     .suggestion {
       display: block; width: 100%; text-align: left;
-      background: rgba(30, 41, 59, 0.9); color: #f1f5f9;
-      border: 1px solid rgba(148,163,184,0.25);
+      background: rgba(30, 16, 58, 0.92); color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.2);
       border-radius: 10px; padding: 10px 12px; margin-bottom: 6px;
       cursor: pointer; font-weight: 600;
     }
@@ -302,38 +288,28 @@
     .badge {
       display: inline-block; padding: 4px 10px; border-radius: 999px;
       font-size: 0.75rem; font-weight: 700;
-      background: rgba(168, 85, 247, 0.25); color: #e9d5ff;
-      border: 1px solid rgba(168, 85, 247, 0.45);
+      background: rgba(255, 42, 133, 0.22); color: #fbcfe8;
+      border: 1px solid rgba(255, 42, 133, 0.5);
     }
     .lobby-code {
-      font-size: clamp(2.4rem, 7vw, 4.2rem);
-      font-weight: 900;
-      letter-spacing: 12px;
-      color: #fbbf24;
-      text-align: center;
-      padding: 18px 24px;
-      margin: 14px auto;
-      max-width: 420px;
-      border-radius: 18px;
-      background: rgba(2, 6, 23, 0.85);
-      border: 2px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 0 36px rgba(251, 191, 36, 0.22);
+      font-size: clamp(2.4rem, 7vw, 4.2rem); font-weight: 900; letter-spacing: 12px;
+      color: #fde047; text-align: center; padding: 18px 24px; margin: 14px auto;
+      max-width: 420px; border-radius: 18px;
+      background: rgba(5, 2, 16, 0.9);
+      border: 2px solid rgba(0, 245, 212, 0.6);
+      box-shadow: 0 0 36px rgba(0, 245, 212, 0.22);
     }
-    .lobby-grid {
-      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
-      margin: 16px 0;
-    }
+    .lobby-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 16px 0; }
     .lobby-chip {
       padding: 10px 16px; border-radius: 14px; font-weight: 800;
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(59, 130, 246, 0.3));
-      border: 1px solid rgba(192, 132, 252, 0.5);
-      font-size: 0.98rem;
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.3), rgba(0, 245, 212, 0.25));
+      border: 1px solid rgba(0, 245, 212, 0.5); font-size: 0.98rem;
     }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .between { justify-content: space-between; }
     .pill-member {
       display: inline-block; padding: 3px 9px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148,163,184,0.25);
+      background: rgba(5, 2, 16, 0.85); border: 1px solid rgba(255,255,255,0.2);
       font-size: 0.78rem; margin: 2px 4px 2px 0;
     }
   </style>
@@ -346,7 +322,7 @@
   <main class="app">
     <header>
       <h1 class="title">Patrick's Puinhoop</h1>
-      <p class="subtitle">Live Pubquiz · 30 vragen · 6 rondes · 3D &amp; Podium</p>
+      <p class="subtitle">Live Pubquiz · 30 vragen · 6 rondes · 3D &amp; Podium · <strong style="color:#34d399;">v1.6</strong></p>
       <nav id="mainNav" class="nav-bar hidden">
         <button id="navHome" class="btn btn-ghost">🏠 Start</button>
         <button id="navLobby" class="btn btn-warning">🎮 Lobby (Host)</button>
@@ -358,10 +334,10 @@
 
     <div id="toast" class="toast hidden"></div>
 
-    <!-- RUSTIGE STARTPAGINA -->
+    <!-- STARTPAGINA -->
     <section id="viewHome" class="card" style="text-align:center; max-width:680px; margin:0 auto; padding:28px 22px;">
-      <h2 style="font-size:1.5rem; margin-bottom:8px;">Wie ben jij?</h2>
-      <p style="color:#94a3b8; margin-bottom:22px;">Kies hieronder om te beginnen — lekker overzichtelijk.</p>
+      <h2 style="font-size:1.55rem; margin-bottom:8px; color:#f8fafc;">Wie ben jij?</h2>
+      <p style="color:#cbd5e1; margin-bottom:22px;">Kies hieronder om te beginnen — lekker overzichtelijk.</p>
       <div class="grid-2" style="gap:16px;">
         <button id="homeHostBtn" class="btn btn-warning" style="padding:26px 18px; font-size:1.15rem; text-align:center;">
           <div style="font-size:2rem; margin-bottom:8px;">🎮</div>
@@ -384,7 +360,7 @@
       <span class="badge">Live gekoppeld via Supabase</span>
       <h2 style="margin-top:10px; font-size:1.6rem;">Laat iedereen inloggen met deze code</h2>
       <div id="lobbyPinCode" class="lobby-code">4829</div>
-      <p style="color:#94a3b8; font-size:0.92rem; margin-bottom:12px;">
+      <p style="color:#cbd5e1; font-size:0.92rem; margin-bottom:12px;">
         Op telefoon: ga naar <strong>patricks-puinhoop2.vercel.app</strong> → kies <strong>Ik ben Deelnemer</strong>.
       </p>
       <div class="row" style="justify-content:center; margin-bottom:12px;">
@@ -405,7 +381,7 @@
         <div class="card">
           <h2 style="margin-bottom:10px;">Team aanmelden</h2>
           <label for="joinPinInput">Spelcode (zie Host-scherm)</label>
-          <input id="joinPinInput" type="text" inputmode="numeric" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.4rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fbbf24;" />
+          <input id="joinPinInput" type="text" inputmode="numeric" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.4rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fde047;" />
           <label for="newTeamName">1. Teamnaam</label>
           <input id="newTeamName" type="text" placeholder="Bijv. De Knettergekke Pinguïns" />
           <button id="genNamesBtn" class="btn btn-warning btn-full" style="margin-bottom:10px;">🎲 Genereer 8 leuke teamnamen</button>
@@ -444,9 +420,9 @@
         <div class="row between" style="margin-bottom:10px;">
           <div>
             <h2>Vragenoverzicht per ronde</h2>
-            <div style="font-size:0.8rem; color:#94a3b8;">Kies een ronde en klik op een vraag om hem rechts te bewerken.</div>
+            <div style="font-size:0.8rem; color:#cbd5e1;">Kies een ronde en klik op een vraag om hem rechts te bewerken.</div>
           </div>
-          <button id="resetAllBtn" class="btn btn-danger">Reset alles</button>
+          <button id="resetAllBtn" class="btn btn-danger">Reset vragen</button>
         </div>
         <div id="adminRoundTabs" class="round-tabs"></div>
       </div>
@@ -455,7 +431,7 @@
         <div class="card" style="padding:16px;">
           <div class="row between" style="margin-bottom:10px;">
             <h3 id="adminListTitle">Alle vragen</h3>
-            <span id="adminListCount" class="badge">100</span>
+            <span id="adminListCount" class="badge">30</span>
           </div>
           <div id="adminQuestionList" class="admin-q-list"></div>
         </div>
@@ -518,7 +494,7 @@
           <div class="row between" style="margin-bottom:10px;">
             <div class="row">
               <span id="liveRoundBadge" class="badge">Ronde</span>
-              <span id="liveProgress" style="font-size:0.85rem; color:#94a3b8;">Vraag 1 / 100</span>
+              <span id="liveProgress" style="font-size:0.85rem; color:#cbd5e1;">Vraag 1 / 30</span>
               <span id="livePointsBadge" class="badge" style="background:rgba(16,185,129,0.2); border-color:#34d399; color:#a7f3d0;">10 pt</span>
               <span id="liveAnsweredBadge" class="answered-pill">📝 0 / 0 geantwoord</span>
             </div>
@@ -537,7 +513,7 @@
           <h2 id="livePrompt" style="font-size:1.35rem; line-height:1.4; margin-bottom:14px;">Vraag</h2>
           <div id="liveAudioBox" class="hidden" style="text-align:center; margin-bottom:14px;">
             <button id="playAudioBtn" class="btn btn-success" style="padding:14px 32px; font-size:1.05rem;">▶ Play</button>
-            <div id="spotifyMaskWrap" class="hidden" style="position:relative; width:300px; max-width:100%; height:152px; margin:12px auto 0; border-radius:12px; overflow:hidden; background:#020617; border:1px solid rgba(148,163,184,0.3);">
+            <div id="spotifyMaskWrap" class="hidden" style="position:relative; width:300px; max-width:100%; height:152px; margin:12px auto 0; border-radius:12px; overflow:hidden; background:#020617; border:1px solid rgba(255,255,255,0.25);">
               <iframe id="spotifyMaskFrame" style="border-radius:12px; width:100%; height:152px; border:0;" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
               <div id="spotifyMaskOverlay" style="position:absolute; inset:0; pointer-events:none;">
                 <div style="position:absolute; top:0; left:0; right:0; height:96px; background:#0f172a; display:flex; align-items:center; padding-left:16px; font-weight:800; color:#e2e8f0; font-size:0.95rem;">
@@ -556,14 +532,14 @@
               <button id="prevQBtn" class="btn btn-ghost">← Vorige</button>
               <button id="nextQBtn" class="btn btn-ghost">Volgende →</button>
             </div>
-            <span style="font-size:0.76rem; color:#94a3b8;">Sneltoetsen: <strong>Spatie</strong> = onthullen/volgende · <strong>1-4</strong> = A-D · <strong>F</strong> = TV</span>
+            <span style="font-size:0.76rem; color:#cbd5e1;">Sneltoetsen: <strong>Spatie</strong> = onthullen/volgende · <strong>1-4</strong> = A-D · <strong>F</strong> = TV</span>
             <button id="revealBtn" class="btn btn-primary">Antwoord onthullen</button>
           </div>
         </div>
 
         <div id="roundBreakCard" class="card hidden" style="text-align:center;">
           <h2 id="roundBreakTitle" style="margin-bottom:8px;">🏆 Podium tussenstand</h2>
-          <p id="roundBreakHint" style="color:#94a3b8; margin-bottom:10px;">Spannende ontknoping: #3 → #2 → #1</p>
+          <p id="roundBreakHint" style="color:#cbd5e1; margin-bottom:10px;">Spannende ontknoping: #3 → #2 → #1</p>
           <div id="roundBreakPodium" class="podium"></div>
           <div id="roundBreakStandings" style="margin-bottom:16px; text-align:left;"></div>
           <button id="replayPodiumBtn" class="btn btn-warning btn-full" style="margin-bottom:8px;">🥁 Podium opnieuw onthullen</button>
@@ -573,7 +549,7 @@
         <aside class="card">
           <div class="row between" style="margin-bottom:10px;">
             <h3>Scorebord</h3>
-            <span style="font-size:0.78rem; color:#94a3b8;">Klik team voor beurt</span>
+            <span style="font-size:0.78rem; color:#cbd5e1;">Klik team voor beurt</span>
           </div>
           <div id="scoreboardList"></div>
         </aside>
@@ -605,6 +581,7 @@
       let bgAudio = null;
 
       const STORAGE_KEY = 'patricks_puinhoop_flashy_v3';
+      const OLD_STORAGE_KEY = 'patricks_puinhoop_flashy_v2';
       const ORDERED_ROUNDS = ['Familieronde', 'Natuur NL', 'Muziek', 'YouTube', 'Film & TV', 'Algemeen'];
 
       const ALT_QUESTIONS = {
@@ -689,10 +666,12 @@
 
       function loadState() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY);
           if (!raw) return;
           const saved = JSON.parse(raw);
-          if (Array.isArray(saved.questions) && saved.questions.length === 30) state.questions = saved.questions;
+          if (Array.isArray(saved.questions) && saved.questions.length > 0) {
+            state.questions = saved.questions;
+          }
         } catch (e) {}
       }
 
@@ -700,6 +679,58 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({ questions: state.questions }));
         } catch (e) {}
+      }
+
+      // --- Geluid & Drumroffel (Web Audio) ---
+      function getCtx() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function tone(freq, duration = 0.12, type = 'sine', volume = 0.2, delay = 0) {
+        if (muted) return;
+        try {
+          const ctx = getCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          const now = ctx.currentTime + delay;
+          gain.gain.setValueAtTime(0, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.start(now);
+          osc.stop(now + duration + 0.04);
+        } catch (e) {}
+      }
+
+      const SFX = {
+        click: () => tone(600, 0.04, 'square', 0.1, 0),
+        join: () => { tone(880, 0.1, 'sine', 0.2, 0); tone(1174, 0.14, 'sine', 0.2, 0.07); },
+        start: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.16, 'triangle', 0.22, i * 0.08)),
+        correct: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.25, i * 0.07)),
+        wrong: () => { tone(220, 0.25, 'sawtooth', 0.22, 0); tone(165, 0.35, 'sawtooth', 0.2, 0.14); },
+        tick: () => tone(880, 0.05, 'square', 0.12, 0),
+        fanfare: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.26, 'triangle', 0.24, i * 0.09)),
+        drumroll: (ms = 900) => {
+          if (muted) return;
+          const steps = Math.max(6, Math.floor(ms / 65));
+          for (let i = 0; i < steps; i++) {
+            tone(110 + (i % 3) * 18, 0.045, 'triangle', 0.1 + (i / steps) * 0.08, i * 0.065);
+          }
+        }
+      };
+
+      function unlockAudio() {
+        try { getCtx(); } catch (e) {}
+        const b = document.getElementById('audioUnlockBanner');
+        if (b) b.classList.add('hidden');
       }
 
       // --- Supabase functies ---
@@ -749,14 +780,28 @@
           if (Array.isArray(data)) {
             state.teams = data.map((row) => ({
               id: row.id,
+              name: row.name,
+              score: row.score || 0,
+              members: Array.isArray(row.members) ? row.members : [],
+              jokers: row.jokers || { fifty: true, double: true }
+            }));
+            if (state.view === 'lobby') renderLobby();
+            if (state.view === 'player') renderPlayer();
+            if (state.view === 'live') renderLive();
+          }
+        } catch (e) {
+          console.warn('Supabase fetch exception:', e);
+        }
+      }
+
       // --- 3D Vice City Neon Achtergrond (Three.js — GTA 6 vibe) ---
       let scene3d = null;
       let cam3d = null;
       let renderer3d = null;
       let grid3d = null;
       let sun3d = null;
+      let rings3d = [];
       let skyline3d = [];
-      let palmTrees3d = [];
       let fireworks3d = [];
       let flash3d = 0;
       let targetCamX = 0;
@@ -769,82 +814,98 @@
         if (!canvas) return;
         try {
           scene3d = new THREE.Scene();
-          scene3d.fog = new THREE.FogExp2(0x140529, 0.018);
+          scene3d.background = new THREE.Color(0x090218);
+          scene3d.fog = new THREE.FogExp2(0x16042e, 0.015);
 
-          cam3d = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
+          cam3d = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
           cam3d.position.set(0, 3.2, 10);
 
-          renderer3d = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+          renderer3d = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true });
           renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           renderer3d.setSize(window.innerWidth, window.innerHeight);
 
-          // Neon Vice City snelweg-grid
-          grid3d = new THREE.GridHelper(160, 80, 0xff2a85, 0x00f5d4);
+          const ambient = new THREE.AmbientLight(0xff4da6, 0.55);
+          scene3d.add(ambient);
+          const hemi = new THREE.HemisphereLight(0x00f5d4, 0x1e0538, 0.8);
+          scene3d.add(hemi);
+
+          // Reflecterend donker wegdek
+          const roadGeo = new THREE.PlaneGeometry(180, 180);
+          const roadMat = new THREE.MeshStandardMaterial({
+            color: 0x0d0421,
+            roughness: 0.28,
+            metalness: 0.75
+          });
+          const road = new THREE.Mesh(roadGeo, roadMat);
+          road.rotation.x = -Math.PI / 2;
+          road.position.y = -2.05;
+          scene3d.add(road);
+
+          // Subtiele neon-snelweglijnen
+          grid3d = new THREE.GridHelper(160, 48, 0xff2a85, 0x2b1055);
           grid3d.position.y = -2;
           scene3d.add(grid3d);
 
-          // GTA 6 zonsondergang (roze/oranje zon)
-          const sunGeo = new THREE.CircleGeometry(16, 48);
-          const sunMat = new THREE.MeshBasicMaterial({ color: 0xff6b9d });
-          sun3d = new THREE.Mesh(sunGeo, sunMat);
+          // Gelaagde Vice City zonsondergang
+          sun3d = new THREE.Group();
+          const sunLayers = [
+            { r: 19, c: 0xff2a85, z: -0.2 },
+            { r: 15, c: 0xff6b6b, z: 0 },
+            { r: 11, c: 0xfbbf24, z: 0.2 }
+          ];
+          sunLayers.forEach((l) => {
+            const m = new THREE.Mesh(
+              new THREE.CircleGeometry(l.r, 48),
+              new THREE.MeshBasicMaterial({ color: l.c })
+            );
+            m.position.z = l.z;
+            sun3d.add(m);
+          });
           sun3d.position.set(0, 11, -78);
           scene3d.add(sun3d);
 
-          // Neon-skyline (wolkenkrabbers links & rechts)
+          // Zwevende neon-portaalringen boven de weg
+          rings3d = [];
+          for (let i = 0; i < 6; i++) {
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(11, 0.14, 12, 64),
+              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff2a85 : 0x00f5d4 })
+            );
+            ring.position.set(0, 2.5, -i * 20 - 10);
+            scene3d.add(ring);
+            rings3d.push(ring);
+          }
+
+          // Strakke donkere wolkenkrabbers met subtiele neon-rand
           skyline3d = [];
-          const bColors = [0x1b0a33, 0x120624, 0x240b42];
-          const edgeColors = [0xff2a85, 0x00f5d4, 0xfbbf24, 0xa855f7];
-          for (let i = 0; i < 28; i++) {
+          for (let i = 0; i < 24; i++) {
             const side = i % 2 === 0 ? -1 : 1;
-            const w = 3 + Math.random() * 4;
-            const h = 8 + Math.random() * 24;
-            const d = 3 + Math.random() * 4;
+            const w = 4 + Math.random() * 5;
+            const h = 10 + Math.random() * 26;
+            const d = 4 + Math.random() * 5;
             const geo = new THREE.BoxGeometry(w, h, d);
-            const mat = new THREE.MeshBasicMaterial({ color: bColors[i % bColors.length] });
+            const mat = new THREE.MeshStandardMaterial({
+              color: 0x120624,
+              roughness: 0.4,
+              metalness: 0.65
+            });
             const mesh = new THREE.Mesh(geo, mat);
-            const edgeGeo = new THREE.EdgesGeometry(geo);
-            const edgeMat = new THREE.LineBasicMaterial({ color: edgeColors[i % edgeColors.length] });
-            mesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
-            mesh.position.set(side * (12 + Math.random() * 22), h / 2 - 2, -i * 4.5 + 8);
+            mesh.position.set(side * (16 + Math.random() * 24), h / 2 - 2, -i * 5 + 4);
             scene3d.add(mesh);
             skyline3d.push(mesh);
           }
 
-          // Gestileerde Vice City palmbomen langs de weg
-          palmTrees3d = [];
-          for (let i = 0; i < 16; i++) {
-            const side = i % 2 === 0 ? -1 : 1;
-            const group = new THREE.Group();
-            const trunk = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.16, 0.28, 7, 6),
-              new THREE.MeshBasicMaterial({ color: 0x110520 })
-            );
-            trunk.position.y = 3.5;
-            group.add(trunk);
-            const leafMat = new THREE.MeshBasicMaterial({ color: side < 0 ? 0xff2a85 : 0x00f5d4 });
-            for (let l = 0; l < 5; l++) {
-              const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.2, 4), leafMat);
-              leaf.position.set(0, 7, 0);
-              leaf.rotation.z = 1.1;
-              leaf.rotation.y = (l / 5) * Math.PI * 2;
-              group.add(leaf);
-            }
-            group.position.set(side * 8.5, -2, -i * 8 + 6);
-            scene3d.add(group);
-            palmTrees3d.push(group);
-          }
-
-          // Sterrenhemel / neon-deeltjes
+          // Sterrenhemel
           const starGeo = new THREE.BufferGeometry();
-          const starCount = 260;
+          const starCount = 320;
           const positions = new Float32Array(starCount * 3);
           for (let i = 0; i < starCount; i++) {
-            positions[i * 3] = (Math.random() - 0.5) * 140;
-            positions[i * 3 + 1] = Math.random() * 45 + 1;
-            positions[i * 3 + 2] = (Math.random() - 0.5) * 120 - 20;
+            positions[i * 3] = (Math.random() - 0.5) * 160;
+            positions[i * 3 + 1] = Math.random() * 48 + 2;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 130 - 20;
           }
           starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-          const starMat = new THREE.PointsMaterial({ color: 0xfbbf24, size: 0.45 });
+          const starMat = new THREE.PointsMaterial({ color: 0xfde047, size: 0.35 });
           scene3d.add(new THREE.Points(starGeo, starMat));
 
           window.addEventListener('resize', () => {
@@ -857,17 +918,16 @@
           const animate3D = () => {
             requestAnimationFrame(animate3D);
             const t = performance.now() * 0.001;
-            const speed = podiumOrbit ? 0.14 : 0.22;
-            if (grid3d) grid3d.position.z = (t * 6.5) % 2;
+            const speed = podiumOrbit ? 0.14 : 0.24;
+            if (grid3d) grid3d.position.z = (t * 6) % 3.33;
 
-            // Skyline & palmbomen rijden rustig langs je heen
+            rings3d.forEach((r) => {
+              r.position.z += speed * 1.4;
+              if (r.position.z > 14) r.position.z = -106;
+            });
             skyline3d.forEach((b) => {
               b.position.z += speed;
-              if (b.position.z > 14) b.position.z = -112;
-            });
-            palmTrees3d.forEach((p) => {
-              p.position.z += speed * 1.15;
-              if (p.position.z > 12) p.position.z = -116;
+              if (b.position.z > 16) b.position.z = -104;
             });
 
             if (podiumOrbit) {
@@ -877,15 +937,14 @@
               cam3d.position.x += (targetCamX - cam3d.position.x) * 0.04;
               cam3d.position.y += (targetCamY - cam3d.position.y) * 0.04;
             }
-            cam3d.lookAt(0, 1.5, -24);
+            cam3d.lookAt(0, 2, -26);
 
             if (sun3d) {
-              const s = 1 + Math.sin(t * 1.2) * 0.03 + flash3d * 0.18;
+              const s = 1 + Math.sin(t * 1.1) * 0.03 + flash3d * 0.16;
               sun3d.scale.set(s, s, 1);
             }
             flash3d *= 0.92;
 
-            // Update 3D vuurwerk & confetti
             for (let i = fireworks3d.length - 1; i >= 0; i--) {
               const p = fireworks3d[i];
               p.mesh.position.add(p.vel);
@@ -910,7 +969,7 @@
 
       function spawn3DFireworks(bursts = 3) {
         if (!scene3d || !window.THREE) return;
-        const colors = [0xfbbf24, 0xec4899, 0x34d399, 0x60a5fa, 0xa855f7, 0xf87171];
+        const colors = [0xfde047, 0xff2a85, 0x00f5d4, 0x60a5fa, 0xa855f7, 0xf87171];
         for (let b = 0; b < bursts; b++) {
           const ox = (Math.random() - 0.5) * 18;
           const oy = 3 + Math.random() * 6;
@@ -943,8 +1002,8 @@
       }
 
       function trigger3DCameraShift() {
-        targetCamX = (Math.random() - 0.5) * 7;
-        targetCamY = 2.6 + Math.random() * 2.2;
+        targetCamX = (Math.random() - 0.5) * 6;
+        targetCamY = 2.6 + Math.random() * 2.0;
       }
 
       let podiumTimers = [];
@@ -952,17 +1011,12 @@
         podiumTimers.forEach((id) => clearTimeout(id));
         podiumTimers = [];
         podiumOrbit = true;
-        const cols = [
-          document.querySelector('.podium-3'),
-          document.querySelector('.podium-2'),
-          document.querySelector('.podium-1')
-        ].filter(Boolean);
-        cols.forEach((c) => c.classList.remove('revealed'));
-
+        ['.podium-3', '.podium-2', '.podium-1'].forEach((sel) => {
+          const el = document.querySelector(sel);
+          if (el) el.classList.remove('revealed');
+        });
         const hint = document.getElementById('roundBreakHint');
         if (hint) hint.textContent = '🥁 Tromgeroffel... eerst nummer 3!';
-
-        // Stap 1: #3
         SFX.drumroll(900);
         podiumTimers.push(setTimeout(() => {
           const c3 = document.querySelector('.podium-3');
@@ -970,22 +1024,14 @@
           SFX.join();
           if (hint) hint.textContent = '🥁 Nu nummer 2...';
         }, 1000));
-
-        // Stap 2: #2
-        podiumTimers.push(setTimeout(() => {
-          SFX.drumroll(900);
-        }, 1700));
+        podiumTimers.push(setTimeout(() => SFX.drumroll(900), 1700));
         podiumTimers.push(setTimeout(() => {
           const c2 = document.querySelector('.podium-2');
           if (c2) c2.classList.add('revealed');
           SFX.join();
           if (hint) hint.textContent = '🥁 En de nummer 1 is...';
         }, 2700));
-
-        // Stap 3: #1 + 3D-vuurwerk & confetti
-        podiumTimers.push(setTimeout(() => {
-          SFX.drumroll(1100);
-        }, 3400));
+        podiumTimers.push(setTimeout(() => SFX.drumroll(1100), 3400));
         podiumTimers.push(setTimeout(() => {
           const c1 = document.querySelector('.podium-1');
           if (c1) c1.classList.add('revealed');
@@ -1024,8 +1070,6 @@
 
       function subscribeRoom(pin) {
         if (!sb || !pin) return;
-        // Canvas / iframe previews blokkeren vaak WebSockets (wss://).
-        // Gebruik dan veilig de 3-seconden auto-refresh (polling) zonder foutmelding.
         if (window.location.protocol === 'blob:' || window.location.hostname === '' || /googleusercontent|canvas|localhost/i.test(window.location.hostname)) {
           return;
         }
@@ -1085,7 +1129,7 @@
         if (gridEl) {
           gridEl.innerHTML = state.teams.length
             ? state.teams.map((t) => `<div class="lobby-chip">${t.name}</div>`).join('')
-            : '<div style="color:#94a3b8;">Nog geen teams aangemeld...</div>';
+            : '<div style="color:#cbd5e1;">Nog geen teams aangemeld...</div>';
         }
         const joinPin = document.getElementById('joinPinInput');
         if (joinPin && !joinPin.value) joinPin.placeholder = `Bijv. ${state.pin}`;
@@ -1134,23 +1178,12 @@
       function renderPlayer() {
         const badge = document.getElementById('teamCountBadge');
         if (badge) badge.textContent = `${state.teams.length} team${state.teams.length === 1 ? '' : 's'}`;
-
         const goLiveBtn = document.getElementById('playerGoLiveBtn');
         if (goLiveBtn) {
           const started = state.roomStatus === 'playing';
           goLiveBtn.disabled = !started;
-          goLiveBtn.textContent = started
-            ? '🎬 Naar de Live Quiz →'
-            : '⏳ Wachten tot de host de quiz start...';
+          goLiveBtn.textContent = started ? '🎬 Naar de Live Quiz →' : '⏳ Wachten tot de host de quiz start...';
         }
-
-        const select = document.getElementById('memberTeamSelect');
-        if (select) {
-          const prevVal = select.value;
-          select.innerHTML = state.teams.map((t, i) => `<option value="${i}">${t.name}</option>`).join('');
-          if (prevVal !== '' && state.teams[Number(prevVal)]) select.value = prevVal;
-        }
-
         const list = document.getElementById('playerTeamsList');
         if (list) {
           list.innerHTML = state.teams.length
@@ -1158,12 +1191,12 @@
               <button type="button" data-select-team="${i}" class="team-row ${i === state.activeTeamIndex ? 'active' : ''}" style="align-items:flex-start;">
                 <div>
                   <div style="font-weight:800; margin-bottom:4px;">${t.name}</div>
-                  <div>${(t.members || []).map((m) => `<span class="pill-member">${m}</span>`).join('') || '<span style="font-size:0.78rem; color:#94a3b8;">Nog geen leden — klik om te kiezen</span>'}</div>
+                  <div>${(t.members || []).map((m) => `<span class="pill-member">${m}</span>`).join('') || '<span style="font-size:0.78rem; color:#cbd5e1;">Nog geen leden</span>'}</div>
                 </div>
                 <div class="team-score">${t.score}</div>
               </button>
             `).join('')
-            : '<div style="color:#94a3b8;">Nog geen teams aangemeld voor deze spelcode.</div>';
+            : '<div style="color:#cbd5e1;">Nog geen teams aangemeld voor deze spelcode.</div>';
         }
       }
 
@@ -1238,9 +1271,7 @@
         document.getElementById('liveProgress').textContent = `Vraag ${state.liveIndex + 1} / ${state.questions.length}`;
         document.getElementById('livePointsBadge').textContent = `${state.doubleActive ? q.points * 2 : q.points} pt`;
         const ansBadge = document.getElementById('liveAnsweredBadge');
-        if (ansBadge) {
-          ansBadge.textContent = `📝 ${state.answeredTeamIds.length} / ${state.teams.length} geantwoord`;
-        }
+        if (ansBadge) ansBadge.textContent = `📝 ${state.answeredTeamIds.length} / ${state.teams.length} geantwoord`;
         document.getElementById('livePrompt').textContent = q.prompt;
         updateTimerUI();
 
@@ -1250,9 +1281,7 @@
           if (state.roundBreak) {
             document.getElementById('roundBreakTitle').textContent = `🏆 Podium — straks: ${q.round}`;
             const sorted = [...state.teams].sort((a, b) => b.score - a.score);
-            const p1 = sorted[0];
-            const p2 = sorted[1];
-            const p3 = sorted[2];
+            const p1 = sorted[0], p2 = sorted[1], p3 = sorted[2];
             const podiumEl = document.getElementById('roundBreakPodium');
             if (podiumEl) {
               podiumEl.innerHTML = [
@@ -1318,34 +1347,6 @@
           </button>`;
         }).join('');
       }
-        } else {
-          audioBox.classList.add('hidden');
-        }
-
-        const letters = ['A', 'B', 'C', 'D'];
-        const colorCls = ['option-a', 'option-b', 'option-c', 'option-d'];
-        document.getElementById('liveOptions').innerHTML = q.options.map((opt, i) => {
-          const elim = state.eliminatedOptions.includes(i);
-          const cls = ['option', colorCls[i]];
-          if (elim) cls.push('eliminated');
-          if (state.revealed) cls.push(i === q.correctIndex ? 'correct' : 'wrong');
-          return `<button data-opt="${i}" class="${cls.join(' ')}" ${state.revealed || elim ? 'disabled' : ''}>
-            <span class="opt-key">${letters[i]}</span>
-            <span>${opt}</span>
-          </button>`;
-        }).join('');
-
-        const team = state.teams[state.activeTeamIndex];
-        document.getElementById('joker5050Btn').disabled = !team || !team.jokers.fifty || state.revealed;
-        document.getElementById('joker2xBtn').disabled = !team || !team.jokers.double || state.revealed;
-
-        document.getElementById('scoreboardList').innerHTML = state.teams.map((t, i) => `
-          <button data-team="${i}" class="team-row ${i === state.activeTeamIndex ? 'active' : ''}">
-            <span style="font-weight:700;">${t.name}</span>
-            <span class="team-score">${t.score}</span>
-          </button>
-        `).join('');
-      }
 
       function renderAll() {
         renderPlayer();
@@ -1375,10 +1376,9 @@
         on('homeHostBtn', 'click', () => setView('lobby'));
         on('homePlayerBtn', 'click', () => setView('player'));
         on('homeAdminBtn', 'click', () => setView('admin'));
+
         on('playerGoLiveBtn', 'click', () => {
-          if (state.roomStatus !== 'playing') {
-            return showToast('Wacht nog even tot de host de quiz start.', true);
-          }
+          if (state.roomStatus !== 'playing') return showToast('Wacht nog even tot de host de quiz start.', true);
           state.roundBreak = false;
           setView('live');
           SFX.start();
@@ -1425,9 +1425,7 @@
           if (!state.teams.length) return showToast('Wacht tot minimaal 1 team is aangemeld.', true);
           state.roomStatus = 'playing';
           if (sb && state.pin) {
-            try {
-              await sb.from('rooms').update({ status: 'playing' }).eq('pin', state.pin);
-            } catch (e) { console.warn(e); }
+            try { await sb.from('rooms').update({ status: 'playing' }).eq('pin', state.pin); } catch (e) {}
           }
           state.liveIndex = 0;
           state.revealed = false;
@@ -1467,18 +1465,40 @@
           const alt = alts[Number(val)];
           if (!alt) return;
           document.getElementById('editPrompt').value = alt.prompt;
-          [0, 1, 2, 3].forEach((i) => {
-            document.getElementById('editOpt' + i).value = alt.options[i] || '';
-          });
+          [0, 1, 2, 3].forEach((i) => { document.getElementById('editOpt' + i).value = alt.options[i] || ''; });
           document.getElementById('editCorrect').value = String(alt.correctIndex);
           SFX.click();
           showToast('Alternatieve vraag ingevuld — klik op "Vraag opslaan".');
         });
 
+        function saveAdminQuestion() {
+          const q = state.questions[state.adminIndex];
+          if (!q) return;
+          q.round = document.getElementById('editRound').value;
+          q.points = Math.max(1, Number(document.getElementById('editPoints').value) || 10);
+          q.correctIndex = Number(document.getElementById('editCorrect').value);
+          q.prompt = document.getElementById('editPrompt').value.trim() || q.prompt;
+          q.options = [0, 1, 2, 3].map((i) => document.getElementById('editOpt' + i).value.trim());
+          q.audioUrl = document.getElementById('editAudio').value.trim();
+          saveState();
+          showToast(`Vraag #${state.adminIndex + 1} opgeslagen.`);
+        }
+        on('saveQuestionBtn', 'click', () => { saveAdminQuestion(); renderAdmin(); });
+        on('saveAndLiveBtn', 'click', () => {
+          saveAdminQuestion();
+          state.liveIndex = state.adminIndex;
+          state.eliminatedOptions = [];
+          state.doubleActive = false;
+          state.revealed = false;
+          state.roundBreak = false;
+          setView('live');
+          startTimer();
+        });
+
         on('genNamesBtn', 'click', () => {
           const names = generateNames();
-          const wrap = document.getElementById('suggestionsWrap');
-          wrap.innerHTML = names.map((s) => `<button data-sugg="${s.emoji} ${s.name}" class="suggestion">${s.emoji} ${s.name}</button>`).join('');
+          document.getElementById('suggestionsWrap').innerHTML =
+            names.map((s) => `<button data-sugg="${s.emoji} ${s.name}" class="suggestion">${s.emoji} ${s.name}</button>`).join('');
         });
 
         on('suggestionsWrap', 'click', (e) => {
@@ -1506,17 +1526,10 @@
             if (val) members.push(val);
           });
 
-          if (btn) {
-            btn.disabled = true;
-            btn.textContent = '⏳ Aanmelden...';
-          }
-
+          if (btn) { btn.disabled = true; btn.textContent = '⏳ Aanmelden...'; }
           const newTeam = {
             id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-            name,
-            score: 0,
-            members,
-            jokers: { fifty: true, double: true }
+            name, score: 0, members, jokers: { fifty: true, double: true }
           };
 
           let savedToCloud = false;
@@ -1524,15 +1537,10 @@
             if (sb) {
               await ensureRoom(enteredPin);
               const { error } = await sb.from('teams').insert({
-                id: newTeam.id,
-                room_pin: enteredPin,
-                name: newTeam.name,
-                score: 0,
-                members: newTeam.members,
-                jokers: newTeam.jokers
+                id: newTeam.id, room_pin: enteredPin, name: newTeam.name,
+                score: 0, members: newTeam.members, jokers: newTeam.jokers
               });
               if (error) {
-                console.warn(error);
                 showToast('Supabase fout (' + error.message + ') — lokaal toegevoegd!', true);
               } else {
                 savedToCloud = true;
@@ -1541,19 +1549,12 @@
               }
             }
           } catch (e) {
-            console.warn(e);
             showToast('Supabase onbereikbaar — lokaal toegevoegd!', true);
           } finally {
-            if (btn) {
-              btn.disabled = false;
-              btn.textContent = '✅ Aanmelden voor de quiz';
-            }
+            if (btn) { btn.disabled = false; btn.textContent = '✅ Aanmelden voor de quiz'; }
           }
 
-          if (!savedToCloud) {
-            state.teams.push(newTeam);
-          }
-
+          if (!savedToCloud) state.teams.push(newTeam);
           state.activeTeamIndex = state.teams.length - 1;
           if (nameInput) nameInput.value = '';
           if (memberInput) memberInput.value = '';
@@ -1563,23 +1564,18 @@
           });
           SFX.join();
           renderAll();
-          if (savedToCloud) {
-            showToast(`Gelukt! "${name}" staat nu bij de host in beeld!`);
-          } else {
-            showToast(`"${name}" aangemeld!`);
-          }
+          showToast(savedToCloud ? `Gelukt! "${name}" staat nu bij de host in beeld!` : `"${name}" aangemeld!`);
         });
 
         on('playerTeamsList', 'click', (e) => {
           const btn = e.target.closest('[data-select-team]');
           if (!btn) return;
           state.activeTeamIndex = Number(btn.dataset.selectTeam);
-          const selEl = document.getElementById('memberTeamSelect');
-          if (selEl) selEl.value = String(state.activeTeamIndex);
           SFX.click();
           renderPlayer();
           showToast(`Team "${state.teams[state.activeTeamIndex].name}" geselecteerd.`);
         });
+
         on('resetAllBtn', 'click', () => {
           clearInterval(timerId);
           if (bgAudio) { bgAudio.pause(); bgAudio.src = ''; }
@@ -1594,7 +1590,7 @@
           state.roundBreak = false;
           state.adminFilterRound = 'Familieronde';
           renderAll();
-          showToast('Vragen gereset naar 100 standaardvragen.');
+          showToast('Vragen gereset naar 30 standaardvragen.');
         });
 
         on('liveOptions', 'click', async (e) => {
@@ -1603,9 +1599,7 @@
           const chosen = Number(btn.dataset.opt);
           const q = state.questions[state.liveIndex];
           const team = state.teams[state.activeTeamIndex];
-          if (team && !state.answeredTeamIds.includes(team.id)) {
-            state.answeredTeamIds.push(team.id);
-          }
+          if (team && !state.answeredTeamIds.includes(team.id)) state.answeredTeamIds.push(team.id);
           state.revealed = true;
           if (chosen === q.correctIndex) {
             const pts = state.doubleActive ? q.points * 2 : q.points;
@@ -1656,11 +1650,8 @@
         on('nextQBtn', 'click', () => moveQ(1));
 
         on('fullscreenBtn', 'click', () => {
-          if (!document.fullscreenElement) {
-            document.documentElement.requestFullscreen?.().catch(() => {});
-          } else {
-            document.exitFullscreen?.().catch(() => {});
-          }
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
         });
 
         function moveQ(delta) {
@@ -1701,10 +1692,7 @@
           const btn = document.getElementById('playAudioBtn');
           const url = (q && q.audioUrl ? q.audioUrl : '').trim();
           const embedUrl = toSpotifyEmbedUrl(url);
-          if (embedUrl) {
-            showToast('Gebruik de afgedekte Spotify Play-knop hieronder.');
-            return;
-          }
+          if (embedUrl) return showToast('Gebruik de afgedekte Spotify Play-knop hieronder.');
           if (url && /^https?:\/\//i.test(url)) {
             if (!bgAudio) bgAudio = new Audio();
             if (!bgAudio.paused && bgAudio.src === url) {
@@ -1715,22 +1703,18 @@
             bgAudio.src = url;
             bgAudio.play()
               .then(() => { btn.textContent = '⏸ Pauze'; })
-              .catch(() => { showToast('Browser blokkeert dit audiobestand.', true); });
+              .catch(() => showToast('Browser blokkeert dit audiobestand.', true));
             return;
           }
           showToast('Geen audiobestand of Spotify-link ingesteld bij Beheerder.', true);
         });
 
-        // Sneltoetsen voor de Host: Spatie, 1-4 en F (volledig scherm)
         document.addEventListener('keydown', (e) => {
           const tag = (e.target && e.target.tagName || '').toLowerCase();
           if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
           if (e.key === 'f' || e.key === 'F') {
-            if (!document.fullscreenElement) {
-              document.documentElement.requestFullscreen?.().catch(() => {});
-            } else {
-              document.exitFullscreen?.().catch(() => {});
-            }
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+            else document.exitFullscreen?.().catch(() => {});
             return;
           }
           if (state.view !== 'live') return;
