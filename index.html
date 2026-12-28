@@ -614,45 +614,46 @@
           { prompt: 'Uit welk land komt ABBA?', options: ['Noorwegen', 'Zweden', 'Denemarken', 'Finland'], correctIndex: 1, explanation: 'ABBA komt uit Stockholm, Zweden.' },
           { prompt: 'Welk instrument heeft 88 toetsen?', options: ['Accordeon', 'Piano', 'Xylofoon', 'Harp'], correctIndex: 1, explanation: 'Een moderne piano heeft 52 witte en 36 zwarte toetsen.' }
         ],
-        YouTube: [
-          { prompt: 'Welke kleur heeft het YouTube-logo?', options: ['Blauw', 'Groen', 'Rood', 'Geel'], correctIndex: 2, explanation: 'Het iconische afspeelknop-logo is rood.' },
-          { prompt: 'Wat is de bekendste kreet van gamers?', options: ['GG', 'BRB', 'LOL', 'AFK'], correctIndex: 0, explanation: 'GG staat voor Good Game.' },
-          { prompt: 'In welk spel pas je op voor Creepers?', options: ['Fortnite', 'Roblox', 'Minecraft', 'FIFA'], correctIndex: 2, explanation: 'Creepers ontploffen als ze te dichtbij komen in Minecraft.' },
-          { prompt: 'Hoe heet de gele muis uit Pokémon?', options: ['Eevee', 'Pikachu', 'Meowth', 'Squirtle'], correctIndex: 1, explanation: 'Pikachu is de mascotte van Pokémon.' }
-        ],
-        'Film & TV': [
-          { prompt: 'Hoe heet de leeuwenwelp in The Lion King?', options: ['Mufasa', 'Simba', 'Scar', 'Timon'], correctIndex: 1, explanation: 'Simba betekent leeuw in het Swahili.' },
-          { prompt: 'Welke toverschool bezoekt Harry Potter?', options: ['Zweinstein', 'Narnia', 'Mordor', 'Wakanda'], correctIndex: 0, explanation: 'In het Engels heet de school Hogwarts.' },
-          { prompt: 'Hoe heet de sneeuwpop in Frozen?', options: ['Sven', 'Olaf', 'Kristoff', 'Hans'], correctIndex: 1, explanation: 'Olaf houdt van warme knuffels!' },
-          { prompt: 'Welke kleur heeft het lichtzwaard van Yoda?', options: ['Rood', 'Blauw', 'Groen', 'Paars'], correctIndex: 2, explanation: 'Yoda vecht met een groen lichtzwaard.' }
-        ],
-        Algemeen: [
-          { prompt: 'Wat is de hoofdstad van Nederland?', options: ['Rotterdam', 'Den Haag', 'Amsterdam', 'Utrecht'], correctIndex: 2, explanation: 'Amsterdam is de hoofdstad, Den Haag de regeringszetel.' },
-          { prompt: 'Hoeveel dagen heeft een schrikkeljaar?', options: ['364', '365', '366', '367'], correctIndex: 2, explanation: 'In een schrikkeljaar krijgt februari 29 dagen.' },
-          { prompt: 'Welke kleur krijg je als je geel en blauw mengt?', options: ['Paars', 'Groen', 'Oranje', 'Bruin'], correctIndex: 1, explanation: 'Geel + blauw = groen.' },
-          { prompt: 'Hoeveel maanden heeft een jaar?', options: ['10', '11', '12', '13'], correctIndex: 2, explanation: 'Een kalenderjaar telt 12 maanden.' }
-        ]
-      };
-
-      function buildDefaultQuestions() {
-        const counts = { Familieronde: 11, 'Natuur NL': 11, Muziek: 11, YouTube: 10, 'Film & TV': 10, Algemeen: 10 };
-        const out = [];
-        ORDERED_ROUNDS.forEach((round) => {
-          const pool = ALT_QUESTIONS[round] || ALT_QUESTIONS.Algemeen;
-          const total = counts[round] || 10;
-          for (let i = 0; i < total; i++) {
-            const base = pool[i % pool.length];
-            out.push({
-              id: `${round}_${i + 1}`,
-              round,
-              prompt: i < pool.length ? base.prompt : `${base.prompt} (${i + 1})`,
-              options: [...base.options],
-              correctIndex: base.correctIndex,
-              explanation: base.explanation || '',
-              photoUrl: '',
-              points: 10,
-              audioUrl: ''
-            });
+        on('createTeamBtn', 'click', () => {
+          const pinInput = document.getElementById('joinPinInput');
+          const pinVal = (pinInput && pinInput.value ? pinInput.value : '').trim() || state.pin;
+          if (!pinVal) return showToast('Vul eerst de spelcode in.', true);
+          const nameInput = document.getElementById('newTeamName');
+          const name = (nameInput && nameInput.value ? nameInput.value : '').trim();
+          if (!name) return showToast('Vul eerst een teamnaam in.', true);
+          const memberIds = ['captainName', 'member2', 'member3', 'member4', 'member5'];
+          const members = memberIds
+            .map((id) => {
+              const el = document.getElementById(id);
+              return (el && el.value ? el.value : '').trim();
+            })
+            .filter(Boolean);
+          state.pin = pinVal;
+          const team = {
+            id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+            name,
+            score: 0,
+            members,
+            jokers: { fifty: true, double: true }
+          };
+          state.teams.push(team);
+          state.activeTeamIndex = state.teams.length - 1;
+          if (nameInput) nameInput.value = '';
+          memberIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+          SFX.join();
+          saveState();
+          renderAll();
+          showToast(`Team "${name}" is aangemeld!`);
+          // Synchroniseer op de achtergrond met Supabase zodat de knop altijd direct reageert
+          try {
+            subscribeRoom(state.pin);
+            saveTeamToDb(team);
+            fetchRoomState(state.pin);
+          } catch (e) {}
+        });
           }
         });
         return out;
