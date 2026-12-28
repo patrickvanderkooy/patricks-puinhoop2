@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patrick's Puinhoop — Flashy Editie</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #050816;
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: -50%;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.4), transparent 45%),
+        radial-gradient(circle at 80% 30%, rgba(236, 72, 153, 0.35), transparent 45%),
+        radial-gradient(circle at 50% 80%, rgba(59, 130, 246, 0.4), transparent 50%),
+        radial-gradient(circle at 10% 90%, rgba(16, 185, 129, 0.3), transparent 45%),
+        radial-gradient(circle at 90% 10%, rgba(251, 191, 36, 0.25), transparent 40%);
+      animation: auroraMove 14s ease-in-out infinite alternate;
+      z-index: -2;
+      filter: blur(40px);
+    }
+
+    @keyframes auroraMove {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+      50%  { transform: translate(-4%, 3%) rotate(4deg) scale(1.08); }
+      100% { transform: translate(3%, -3%) rotate(-4deg) scale(1.05); }
+    }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    .mute-btn {
+      position: fixed; top: 14px; right: 14px; z-index: 1000;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(30,41,59,0.92);
+      border: 1px solid rgba(148,163,184,0.35);
+      color: #f1f5f9; font-size: 1.2rem; cursor: pointer;
+    }
+
+    .audio-banner {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: rgba(168, 85, 247, 0.95); color: white;
+      padding: 10px 20px; border-radius: 20px; font-weight: 700; font-size: 0.9rem;
+      cursor: pointer; z-index: 1000; border: none;
+    }
+
+    .title {
+      text-align: center;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #fbbf24 0%, #f97316 25%, #ec4899 50%, #8b5cf6 75%, #3b82f6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .subtitle { text-align: center; color: #94a3b8; margin-bottom: 20px; font-size: 0.95rem; }
+
+    .card {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      backdrop-filter: blur(14px);
+    }
+
+    .btn {
+      background: linear-gradient(180deg, #4f8ef7 0%, #3b6fd8 60%, #2c4fa8 100%);
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(180deg, #a855f7 0%, #7c3aed 55%, #5b21b6 100%); }
+    .btn-success { background: linear-gradient(180deg, #34d399 0%, #10b981 55%, #047857 100%); }
+    .btn-danger  { background: linear-gradient(180deg, #f87171 0%, #ef4444 55%, #b91c1c 100%); }
+    .btn-warning { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 55%, #b45309 100%); color: #1c1000; }
+    .btn-ghost   { background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.35); }
+    .btn-full    { width: 100%; }
+
+    .nav-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 760px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(2, 6, 23, 0.85);
+      color: #f1f5f9;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      font-family: inherit;
+    }
+
+    label { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
+    .hidden { display: none !important; }
+
+    .toast {
+      padding: 12px 16px; border-radius: 12px; margin-bottom: 14px;
+      font-weight: 600; font-size: 0.9rem;
+      background: rgba(30, 27, 75, 0.92);
+      border: 1px solid rgba(168, 85, 247, 0.6);
+      color: #f5f3ff;
+      text-align: center;
+    }
+    .toast.error { background: rgba(127, 29, 29, 0.92); border-color: #f87171; }
+
+    .option {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 14px; border-radius: 12px; cursor: pointer;
+      border: 1px solid rgba(148,163,184,0.25);
+      color: #f1f5f9; text-align: left; font-size: 0.98rem; font-weight: 600;
+    }
+    .option-a { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+    .option-b { background: linear-gradient(180deg, #f59e0b, #b45309); }
+    .option-c { background: linear-gradient(180deg, #10b981, #047857); }
+    .option-d { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    .option.correct { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #86efac; }
+    .option.wrong { background: linear-gradient(180deg, #475569, #1e293b); opacity: 0.65; }
+    .option.eliminated { opacity: 0.3; text-decoration: line-through; pointer-events: none; }
+
+    .opt-key {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.7); display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem;
+    }
+
+    .timer-bar-wrap {
+      width: 100%; height: 10px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9); overflow: hidden;
+      margin-bottom: 14px; border: 1px solid rgba(148,163,184,0.2);
+    }
+    .timer-bar-fill {
+      height: 100%; width: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #fbbf24);
+      transition: width 0.9s linear, background 0.3s ease;
+    }
+    .timer-bar-fill.mid { background: linear-gradient(90deg, #fbbf24, #f97316); }
+    .timer-bar-fill.low { background: linear-gradient(90deg, #ef4444, #dc2626); }
+
+    .live-layout { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+    @media (min-width: 900px) {
+      .live-layout { grid-template-columns: minmax(0, 1fr) 310px; }
+    }
+
+    .admin-layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+    @media (min-width: 900px) {
+      .admin-layout { grid-template-columns: 360px minmax(0, 1fr); }
+    }
+    .round-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .round-tab {
+      padding: 7px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      border: 1px solid rgba(148,163,184,0.28); background: rgba(15,23,42,0.7);
+      color: #cbd5e1; cursor: pointer;
+    }
+    .round-tab.active {
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+      border-color: #c4b5fd; color: #ffffff;
+    }
+    .admin-q-list {
+      max-height: 520px; overflow-y: auto; padding-right: 4px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .admin-q-item {
+      width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148,163,184,0.18);
+      color: #e2e8f0; cursor: pointer; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .admin-q-item:hover { border-color: rgba(168,85,247,0.55); background: rgba(30,41,59,0.85); }
+    .admin-q-item.active {
+      border-color: #a855f7; background: rgba(88, 28, 135, 0.35);
+      box-shadow: 0 0 0 1px rgba(168,85,247,0.5);
+    }
+    .admin-q-num {
+      min-width: 34px; font-weight: 800; font-size: 0.8rem; color: #fbbf24;
+      background: rgba(251,191,36,0.12); border-radius: 8px; padding: 3px 6px; text-align: center;
+    }
+    .admin-q-text { font-size: 0.86rem; line-height: 1.35; flex: 1; }
+    .admin-q-meta { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+
+    .team-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 14px; width: 100%; text-align: left; color: #f1f5f9;
+      background: linear-gradient(135deg, rgba(51,65,85,0.85), rgba(30,41,59,0.85));
+      border-radius: 12px; margin-bottom: 8px;
+      border: 1px solid rgba(148,163,184,0.2); cursor: pointer;
+    }
+    .team-row.active { border-color: #a855f7; box-shadow: 0 0 0 2px rgba(168,85,247,0.35); }
+    .team-score { font-size: 1.4rem; font-weight: 900; color: #fbbf24; }
+
+    .timer {
+      font-size: 1.6rem; font-weight: 900; color: #fbbf24;
+      padding: 4px 14px; border-radius: 12px;
+      background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(251,191,36,0.35);
+    }
+    .timer.low { color: #f87171; border-color: #ef4444; }
+
+    .suggestion {
+      display: block; width: 100%; text-align: left;
+      background: rgba(30, 41, 59, 0.9); color: #f1f5f9;
+      border: 1px solid rgba(148,163,184,0.25);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 6px;
+      cursor: pointer; font-weight: 600;
+    }
+
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700;
+      background: rgba(168, 85, 247, 0.25); color: #e9d5ff;
+      border: 1px solid rgba(168, 85, 247, 0.45);
+    }
+    .lobby-code {
+      font-size: clamp(2.4rem, 7vw, 4.2rem);
+      font-weight: 900;
+      letter-spacing: 12px;
+      color: #fbbf24;
+      text-align: center;
+      padding: 18px 24px;
+      margin: 14px auto;
+      max-width: 420px;
+      border-radius: 18px;
+      background: rgba(2, 6, 23, 0.85);
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 0 36px rgba(251, 191, 36, 0.22);
+    }
+    .lobby-grid {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+      margin: 16px 0;
+    }
+    .lobby-chip {
+      padding: 10px 16px; border-radius: 14px; font-weight: 800;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(59, 130, 246, 0.3));
+      border: 1px solid rgba(192, 132, 252, 0.5);
+      font-size: 0.98rem;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .between { justify-content: space-between; }
+    .pill-member {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148,163,184,0.25);
+      font-size: 0.78rem; margin: 2px 4px 2px 0;
+    }
+  </style>
+</head>
+<body>
+  <button id="muteBtn" class="mute-btn" title="Geluid aan/uit">🔊</button>
+  <button id="audioUnlockBanner" class="audio-banner">🔊 Tik voor geluid</button>
+
+  <main class="app">
+    <header>
+      <h1 class="title">Patrick's Puinhoop</h1>
+      <p class="subtitle">Flashy Editie · 100 vragen · 6 rondes · Teamnaamgenerator · Jokers</p>
+      <nav class="nav-bar">
+        <button id="navHome" class="btn btn-ghost">🏠 Start</button>
+        <button id="navPlayer" class="btn btn-ghost">👥 Deelnemer</button>
+        <button id="navAdmin" class="btn btn-ghost">🛠️ Beheerder</button>
+        <button id="navLobby" class="btn btn-warning">🎮 Lobby (Host)</button>
+        <button id="navLive" class="btn btn-primary">🎬 Live Quiz</button>
+      </nav>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <section id="viewLobby" class="hidden card" style="text-align:center;">
+      <span class="badge">Kahoot-stijl Lobby</span>
+      <h2 style="margin-top:10px; font-size:1.6rem;">Meld je aan met deze spelcode</h2>
+      <div id="lobbyPinCode" class="lobby-code">4829</div>
+      <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:10px;">
+        Deelnemers kiezen tab <strong>Deelnemer</strong>, vullen de code en hun teamnaam in, en verschijnen hieronder.
+      </p>
+      <div class="row" style="justify-content:center; margin-bottom:12px;">
+        <button id="newPinBtn" class="btn btn-ghost">🔄 Nieuwe code</button>
+        <button id="lobbySeed5Btn" class="btn btn-ghost">🧪 +5 testteams</button>
+        <span id="lobbyCountBadge" class="badge">0 teams klaar</span>
+      </div>
+      <div id="lobbyTeamsGrid" class="lobby-grid"></div>
+      <button id="hostStartQuizBtn" class="btn btn-success btn-full" style="font-size:1.2rem; padding:16px; margin-top:12px;">
+        🚀 Start de quiz!
+      </button>
+    </section>
+
+    <section id="viewHome" class="card">
+      <div class="grid-3">
+        <button id="homePlayerBtn" class="btn btn-ghost" style="text-align:left; padding:18px;">
+          <div style="font-size:1.15rem; margin-bottom:6px;">👥 Deelnemer</div>
+          <div style="font-size:0.82rem; color:#cbd5e1; font-weight:500;">Maak teams, voeg leden toe en gebruik de teamnaamgenerator.</div>
+        </button>
+        <button id="homeAdminBtn" class="btn btn-ghost" style="text-align:left; padding:18px;">
+          <div style="font-size:1.15rem; margin-bottom:6px;">🛠️ Beheerder</div>
+          <div style="font-size:0.82rem; color:#cbd5e1; font-weight:500;">Overzichtelijk per ronde alle vragen bekijken &amp; bewerken.</div>
+        </button>
+        <button id="homeLiveBtn" class="btn btn-primary" style="text-align:left; padding:18px;">
+          <div style="font-size:1.15rem; margin-bottom:6px;">🎬 Start Pubquiz</div>
+          <div style="font-size:0.82rem; color:#f3e8ff; font-weight:500;">Speel live met timer, 50/50, 2x Punten en scorebord.</div>
+        </button>
+      </div>
+    </section>
+
+    <section id="viewPlayer" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-bottom:10px;">Inloggen bij de quiz</h2>
+          <label for="joinPinInput">Spelcode (zie Host Lobby)</label>
+          <input id="joinPinInput" type="text" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.3rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fbbf24;" />
+          <label for="newTeamName">Teamnaam</label>
+          <input id="newTeamName" type="text" placeholder="Bijv. De Knettergekke Pinguïns" />
+          <label for="newTeamFirstMember">Eerste teamlid (optioneel)</label>
+          <input id="newTeamFirstMember" type="text" placeholder="Bijv. Patrick" />
+          <div class="row" style="margin-bottom:14px;">
+            <button id="createTeamBtn" class="btn btn-primary">Team aanmaken</button>
+            <button id="genNamesBtn" class="btn btn-warning">🎲 Genereer 8 namen</button>
+          </div>
+          <div id="suggestionsWrap"></div>
+          <hr style="border:none; border-top:1px solid rgba(148,163,184,0.2); margin:16px 0;" />
+          <h3 style="margin-bottom:10px;">Lid toevoegen aan team</h3>
+          <label for="memberTeamSelect">Kies team</label>
+          <select id="memberTeamSelect"></select>
+          <label for="newMemberName">Naam teamlid</label>
+          <input id="newMemberName" type="text" placeholder="Naam (Enter om toe te voegen)" />
+          <button id="addMemberBtn" class="btn btn-success btn-full">+ Lid toevoegen (max. 5)</button>
+        </div>
+
+        <div class="card">
+          <div class="row between" style="margin-bottom:12px;">
+            <h2>Teams &amp; leden</h2>
+            <span id="teamCountBadge" class="badge">0 teams</span>
+          </div>
+          <button id="seed5TeamsBtn" class="btn btn-warning btn-full" style="margin-bottom:12px;">🧪 Testmodus: laad 5 teams</button>
+          <div id="playerTeamsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewAdmin" class="hidden">
+      <div class="card" style="padding:16px 20px;">
+        <div class="row between" style="margin-bottom:10px;">
+          <div>
+            <h2>Vragenoverzicht per ronde</h2>
+            <div style="font-size:0.8rem; color:#94a3b8;">Kies een ronde om alle vragen rustig onder elkaar te zien en klik op een vraag om hem rechts te bewerken.</div>
+          </div>
+          <button id="resetAllBtn" class="btn btn-danger">Reset alles</button>
+        </div>
+        <div id="adminRoundTabs" class="round-tabs"></div>
+      </div>
+
+      <div class="admin-layout">
+        <div class="card" style="padding:16px;">
+          <div class="row between" style="margin-bottom:10px;">
+            <h3 id="adminListTitle">Alle vragen</h3>
+            <span id="adminListCount" class="badge">100</span>
+          </div>
+          <div id="adminQuestionList" class="admin-q-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="row between" style="margin-bottom:12px;">
+            <h3 id="adminEditingTitle">Vraag bewerken</h3>
+            <span id="adminEditingBadge" class="badge">#1</span>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="editRound">Ronde</label>
+              <select id="editRound"></select>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="editPoints">Punten</label>
+                <input id="editPoints" type="number" min="1" max="50" />
+              </div>
+              <div>
+                <label for="editCorrect">Juiste optie</label>
+                <select id="editCorrect">
+                  <option value="0">Optie A</option>
+                  <option value="1">Optie B</option>
+                  <option value="2">Optie C</option>
+                  <option value="3">Optie D</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <label for="editPrompt">Vraag</label>
+          <textarea id="editPrompt" rows="2"></textarea>
+
+          <div class="grid-2">
+            <div><label for="editOpt0">Optie A</label><input id="editOpt0" type="text" /></div>
+            <div><label for="editOpt1">Optie B</label><input id="editOpt1" type="text" /></div>
+            <div><label for="editOpt2">Optie C</label><input id="editOpt2" type="text" /></div>
+            <div><label for="editOpt3">Optie D</label><input id="editOpt3" type="text" /></div>
+          </div>
+          <label for="editAudio">Audio-URL of Spotify-link (Muziekronde — optioneel)</label>
+          <input id="editAudio" type="url" placeholder="https://open.spotify.com/track/... of https://voorbeeld.nl/fragment.mp3" />
+
+          <label for="editAltQuestion">Alternatieve vraag kiezen (vervangt huidige vraag direct)</label>
+          <select id="editAltQuestion"></select>
+
+          <div class="row">
+            <button id="saveQuestionBtn" class="btn btn-success">Vraag opslaan</button>
+            <button id="saveAndLiveBtn" class="btn btn-primary">Opslaan &amp; open in Live</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewLive" class="hidden">
+      <div class="live-layout">
+        <div class="card">
+          <div class="row between" style="margin-bottom:10px;">
+            <div class="row">
+              <span id="liveRoundBadge" class="badge">Ronde</span>
+              <span id="liveProgress" style="font-size:0.85rem; color:#94a3b8;">Vraag 1 / 100</span>
+              <span id="livePointsBadge" class="badge" style="background:rgba(16,185,129,0.2); border-color:#34d399; color:#a7f3d0;">10 pt</span>
+            </div>
+            <div class="row">
+              <span id="liveTimer" class="timer">30s</span>
+              <button id="joker5050Btn" class="btn btn-warning">50/50</button>
+              <button id="joker2xBtn" class="btn btn-primary">2x Punten</button>
+            </div>
+          </div>
+
+          <div class="timer-bar-wrap" aria-hidden="true">
+            <div id="liveTimerBar" class="timer-bar-fill"></div>
+          </div>
+
+          <h2 id="livePrompt" style="font-size:1.35rem; line-height:1.4; margin-bottom:14px;">Vraag</h2>
+          <div id="liveAudioBox" class="hidden" style="text-align:center; margin-bottom:14px;">
+            <button id="playAudioBtn" class="btn btn-success" style="padding:14px 32px; font-size:1.05rem;">▶ Play</button>
+            <div id="spotifyMaskWrap" class="hidden" style="position:relative; width:300px; max-width:100%; height:152px; margin:12px auto 0; border-radius:12px; overflow:hidden; background:#020617; border:1px solid rgba(148,163,184,0.3);">
+              <iframe id="spotifyMaskFrame" style="border-radius:12px; width:100%; height:152px; border:0;" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+              <div id="spotifyMaskOverlay" style="position:absolute; inset:0; pointer-events:none;">
+                <div style="position:absolute; top:0; left:0; right:0; height:96px; background:#0f172a; display:flex; align-items:center; padding-left:16px; font-weight:800; color:#e2e8f0; font-size:0.95rem;">
+                  🎵 Raad het nummer (klik rechtsonder op ▶)
+                </div>
+                <div style="position:absolute; top:96px; left:0; bottom:0; width:76%; background:#0f172a;"></div>
+              </div>
+            </div>
+            <div id="spotifyRevealWrap" class="hidden" style="margin-top:12px;"></div>
+          </div>
+
+          <div id="liveOptions" class="grid-2" style="margin-bottom:16px;"></div>
+
+          <div class="row between">
+            <div class="row">
+              <button id="prevQBtn" class="btn btn-ghost">← Vorige</button>
+              <button id="nextQBtn" class="btn btn-ghost">Volgende →</button>
+            </div>
+            <button id="revealBtn" class="btn btn-primary">Antwoord onthullen</button>
+          </div>
+        </div>
+
+        <div id="roundBreakCard" class="card hidden" style="text-align:center;">
+          <h2 id="roundBreakTitle" style="margin-bottom:8px;">☕ Pauze na ronde</h2>
+          <p style="color:#94a3b8; margin-bottom:14px;">Bekijk de tussenstand en klik hieronder om door te gaan naar de volgende ronde.</p>
+          <div id="roundBreakStandings" style="margin-bottom:16px; text-align:left;"></div>
+          <button id="continueNextRoundBtn" class="btn btn-success btn-full">Verder naar volgende ronde →</button>
+        </div>
+
+        <aside class="card">
+          <div class="row between" style="margin-bottom:10px;">
+            <h3>Scorebord</h3>
+            <span style="font-size:0.78rem; color:#94a3b8;">Klik team voor beurt</span>
+          </div>
+          <div id="scoreboardList"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      let audioCtx = null;
+      let muted = false;
+      let timerId = null;
+      let bgAudio = null;
+
+      const STORAGE_KEY = 'patricks_puinhoop_flashy_v2';
+      const ORDERED_ROUNDS = ['Familieronde', 'Natuur NL', 'Muziek', 'YouTube', 'Film & TV', 'Algemeen'];
+
+      const DEFAULT_TEAMS = [
+        { id: 't1', name: 'De Bankzitters', score: 0, members: ['Patrick'], jokers: { fifty: true, double: true } },
+        { id: 't2', name: 'Team Puinhoop', score: 0, members: ['Lisa'], jokers: { fifty: true, double: true } }
+      ];
+
+      const ALT_QUESTIONS = {
+        Familieronde: [
+          { prompt: 'Welke kleur heeft de trui van Bert (Sesamstraat)?', options: ['Groen', 'Rood', 'Oranje', 'Geel'], correctIndex: 2 },
+          { prompt: 'Hoeveel poten heeft een spin?', options: ['6', '8', '10', '12'], correctIndex: 1 },
+          { prompt: 'Wat is de lievelingskost van Garfield?', options: ['Pizza', 'Lasagne', 'Pannenkoeken', 'Friet'], correctIndex: 1 },
+          { prompt: 'Hoe heet de eekhoorn in Ice Age?', options: ['Scrat', 'Sid', 'Diego', 'Manny'], correctIndex: 0 }
+        ],
+        'Natuur NL': [
+          { prompt: 'Welk dier is het snelste landdier ter wereld?', options: ['Leeuw', 'Paard', 'Jachtluipaard', 'Haas'], correctIndex: 2 },
+          { prompt: 'Welke planeet staat het dichtst bij de zon?', options: ['Venus', 'Mars', 'Mercurius', 'Aarde'], correctIndex: 2 },
+          { prompt: 'Wat is het grootste zoogdier op aarde?', options: ['Olifant', 'Blauwe vinvis', 'Giraf', 'Nijlpaard'], correctIndex: 1 },
+          { prompt: 'Hoeveel hartkamers heeft een octopus?', options: ['1', '2', '3', '4'], correctIndex: 2 }
+        ],
+        Muziek: [
+          { prompt: 'Wie zingt "Bohemian Rhapsody"?', options: ['The Beatles', 'Queen', 'ABBA', 'Coldplay'], correctIndex: 1 },
+          { prompt: 'Hoeveel snaren heeft een standaard gitaar?', options: ['4', '5', '6', '8'], correctIndex: 2 },
+          { prompt: 'Uit welk land komt ABBA?', options: ['Noorwegen', 'Zweden', 'Denemarken', 'Finland'], correctIndex: 1 },
+          { prompt: 'Welk instrument heeft 88 toetsen?', options: ['Accordeon', 'Piano', 'Xylofoon', 'Harp'], correctIndex: 1 }
+        ],
+        YouTube: [
+          { prompt: 'Welke kleur heeft het YouTube-logo?', options: ['Blauw', 'Groen', 'Rood', 'Geel'], correctIndex: 2 },
+          { prompt: 'Wat is de bekendste kreet van gamers op Twitch?', options: ['GG', 'BRB', 'LOL', 'AFK'], correctIndex: 0 },
+          { prompt: 'In welk spel bouw je met blokjes en pas je op voor Creepers?', options: ['Fortnite', 'Roblox', 'Minecraft', 'FIFA'], correctIndex: 2 },
+          { prompt: 'Hoe heet de gele muis uit Pokémon?', options: ['Eevee', 'Pikachu', 'Meowth', 'Squirtle'], correctIndex: 1 }
+        ],
+        'Film & TV': [
+          { prompt: 'Hoe heet de leeuwenwelp in The Lion King?', options: ['Mufasa', 'Simba', 'Scar', 'Timon'], correctIndex: 1 },
+          { prompt: 'Welke toverschool bezoekt Harry Potter?', options: ['Zweinstein', 'Narnia', 'Mordor', 'Wakanda'], correctIndex: 0 },
+          { prompt: 'Hoe heet de sneeuwpop in Frozen?', options: ['Sven', 'Olaf', 'Kristoff', 'Hans'], correctIndex: 1 },
+          { prompt: 'Welke kleur heeft het lichtzwaard van Yoda?', options: ['Rood', 'Blauw', 'Groen', 'Paars'], correctIndex: 2 }
+        ],
+        Algemeen: [
+          { prompt: 'Wat is de hoofdstad van Nederland?', options: ['Rotterdam', 'Den Haag', 'Amsterdam', 'Utrecht'], correctIndex: 2 },
+          { prompt: 'Hoeveel dagen heeft een schrikkeljaar?', options: ['364', '365', '366', '367'], correctIndex: 2 },
+          { prompt: 'Welke kleur krijg je als je geel en blauw mengt?', options: ['Paars', 'Groen', 'Oranje', 'Bruin'], correctIndex: 1 },
+          { prompt: 'Hoeveel maanden heeft een jaar?', options: ['10', '11', '12', '13'], correctIndex: 2 }
+        ]
+      };
+
+      function buildDefaultQuestions() {
+        const counts = { Familieronde: 16, 'Natuur NL': 16, Muziek: 17, YouTube: 17, 'Film & TV': 17, Algemeen: 17 };
+        const out = [];
+        ORDERED_ROUNDS.forEach((round) => {
+          const pool = ALT_QUESTIONS[round] || ALT_QUESTIONS.Algemeen;
+          for (let i = 0; i < counts[round]; i++) {
+            const base = pool[i % pool.length];
+            out.push({
+              id: `${round}_${i + 1}`,
+              round,
+              prompt: i < pool.length ? base.prompt : `${base.prompt} (${i + 1})`,
+              options: [...base.options],
+              correctIndex: base.correctIndex,
+              points: 10,
+              audioUrl: round === 'Muziek' && i === 0
+                ? 'https://open.spotify.com/intl-nl/track/0iL5gfXRAPHHMho1MSzZjK?si=aabeead76ab242b0'
+                : ''
+            });
+          }
+        });
+        return out;
+      }
+
+      const state = {
+        view: 'home',
+        pin: String(Math.floor(1000 + Math.random() * 9000)),
+        teams: JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
+        questions: buildDefaultQuestions(),
+        activeTeamIndex: 0,
+        adminIndex: 0,
+        adminFilterRound: 'Familieronde',
+        liveIndex: 0,
+        timerSec: 30,
+        revealed: false,
+        roundBreak: false,
+        eliminatedOptions: [],
+        doubleActive: false
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (Array.isArray(saved.teams) && saved.teams.length) state.teams = saved.teams;
+          if (Array.isArray(saved.questions) && saved.questions.length === 100) state.questions = saved.questions;
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ teams: state.teams, questions: state.questions }));
+        } catch (e) {}
+      }
+
+      function getCtx() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function tone(freq, duration = 0.12, type = 'sine', volume = 0.2, delay = 0) {
+        if (muted) return;
+        try {
+          const ctx = getCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          const now = ctx.currentTime + delay;
+          gain.gain.setValueAtTime(0, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.start(now);
+          osc.stop(now + duration + 0.04);
+        } catch (e) {}
+      }
+
+      const SFX = {
+        click: () => tone(600, 0.04, 'square', 0.1, 0),
+        join: () => { tone(880, 0.1, 'sine', 0.2, 0); tone(1174, 0.14, 'sine', 0.2, 0.07); },
+        start: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.16, 'triangle', 0.22, i * 0.08)),
+        correct: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.25, i * 0.07)),
+        wrong: () => { tone(220, 0.25, 'sawtooth', 0.22, 0); tone(165, 0.35, 'sawtooth', 0.2, 0.14); },
+        tick: () => tone(880, 0.05, 'square', 0.12, 0)
+      };
+
+      function unlockAudio() {
+        try { getCtx(); } catch (e) {}
+        const b = document.getElementById('audioUnlockBanner');
+        if (b) b.classList.add('hidden');
+      }
+
+      function generateNames() {
+        const adjs = ['Knettergekke', 'Dappere', 'Vrolijke', 'Snelle', 'Slimme', 'Dolle', 'Briljante', 'Gekke'];
+        const animals = ['Pinguïns', 'Panda’s', 'Apen', 'Kikkers', 'Uilen', 'Wolven', 'Dolfijnen', 'Lama’s'];
+        const emojis = ['🐧', '🐼', '🐵', '🐸', '🦉', '🐺', '🐬', '🦙'];
+        return adjs.map((a, i) => ({ name: `De ${a} ${animals[i]}`, emoji: emojis[i] }));
+      }
+
+      function toSpotifyEmbedUrl(url) {
+        if (!url) return '';
+        const m = String(url).match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([A-Za-z0-9]+)/i);
+        if (m) return `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0`;
+        const u = String(url).match(/^spotify:(track|album|playlist):([A-Za-z0-9]+)$/i);
+        if (u) return `https://open.spotify.com/embed/${u[1]}/${u[2]}?utm_source=generator&theme=0`;
+        return '';
+      }
+
+      let toastTimer = null;
+      function showToast(msg, isError = false) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'toast' + (isError ? ' error' : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function setView(v) {
+        state.view = v;
+        ['Home', 'Player', 'Admin', 'Lobby', 'Live'].forEach((name) => {
+          const el = document.getElementById('view' + name);
+          if (el) el.classList.toggle('hidden', name.toLowerCase() !== v);
+        });
+        if (v !== 'live') clearInterval(timerId);
+        renderAll();
+      }
+
+      function renderLobby() {
+        const pinEl = document.getElementById('lobbyPinCode');
+        if (pinEl) pinEl.textContent = state.pin;
+        const countEl = document.getElementById('lobbyCountBadge');
+        if (countEl) countEl.textContent = `${state.teams.length} team${state.teams.length === 1 ? '' : 's'} klaar`;
+        const gridEl = document.getElementById('lobbyTeamsGrid');
+        if (gridEl) {
+          gridEl.innerHTML = state.teams.length
+            ? state.teams.map((t) => `<div class="lobby-chip">${t.name}</div>`).join('')
+            : '<div style="color:#94a3b8;">Nog geen teams aangemeld...</div>';
+        }
+        const joinPin = document.getElementById('joinPinInput');
+        if (joinPin && !joinPin.value) joinPin.placeholder = `Bijv. ${state.pin}`;
+      }
+
+      function updateTimerUI() {
+        const t = document.getElementById('liveTimer');
+        const bar = document.getElementById('liveTimerBar');
+        if (t) {
+          t.textContent = `${state.timerSec}s`;
+          t.classList.toggle('low', state.timerSec <= 5);
+        }
+        if (bar) {
+          const pct = Math.max(0, Math.min(100, (state.timerSec / 30) * 100));
+          bar.style.width = `${pct}%`;
+          bar.classList.toggle('mid', state.timerSec <= 15 && state.timerSec > 5);
+          bar.classList.toggle('low', state.timerSec <= 5);
+        }
+      }
+
+      function startTimer() {
+        clearInterval(timerId);
+        if (state.roundBreak) return;
+        state.timerSec = 30;
+        updateTimerUI();
+        timerId = setInterval(() => {
+          if (state.view !== 'live' || state.roundBreak || state.revealed) {
+            clearInterval(timerId);
+            return;
+          }
+          state.timerSec = Math.max(0, state.timerSec - 1);
+          if (state.timerSec <= 5 && state.timerSec > 0) SFX.tick();
+          updateTimerUI();
+          if (state.timerSec === 0) clearInterval(timerId);
+        }, 1000);
+      }
+
+      function getFilteredAdminIndices() {
+        const filter = state.adminFilterRound;
+        return state.questions
+          .map((q, i) => ({ q, i }))
+          .filter(({ q }) => filter === 'Alle rondes' || q.round === filter)
+          .map(({ i }) => i);
+      }
+
+      function renderPlayer() {
+        const badge = document.getElementById('teamCountBadge');
+        if (badge) badge.textContent = `${state.teams.length} team${state.teams.length === 1 ? '' : 's'}`;
+
+        const select = document.getElementById('memberTeamSelect');
+        if (select) {
+          const prevVal = select.value;
+          select.innerHTML = state.teams.map((t, i) => `<option value="${i}">${t.name}</option>`).join('');
+          if (prevVal !== '' && state.teams[Number(prevVal)]) select.value = prevVal;
+        }
+
+        const list = document.getElementById('playerTeamsList');
+        if (list) {
+          list.innerHTML = state.teams.map((t, i) => `
+            <div class="team-row ${i === state.activeTeamIndex ? 'active' : ''}" style="cursor:default; align-items:flex-start;">
+              <div>
+                <div style="font-weight:800; margin-bottom:4px;">${t.name}</div>
+                <div>${(t.members || []).map((m) => `<span class="pill-member">${m}</span>`).join('') || '<span style="font-size:0.78rem; color:#94a3b8;">Nog geen leden</span>'}</div>
+              </div>
+              <div class="team-score">${t.score}</div>
+            </div>
+          `).join('');
+        }
+      }
+
+      function renderAdmin() {
+        const tabsEl = document.getElementById('adminRoundTabs');
+        if (tabsEl) {
+          const rounds = [...ORDERED_ROUNDS, 'Alle rondes'];
+          tabsEl.innerHTML = rounds.map((r) => {
+            const count = r === 'Alle rondes'
+              ? state.questions.length
+              : state.questions.filter((q) => q.round === r).length;
+            const active = r === state.adminFilterRound ? 'active' : '';
+            return `<button data-round-tab="${r}" class="round-tab ${active}">${r} (${count})</button>`;
+          }).join('');
+        }
+
+        const indices = getFilteredAdminIndices();
+        if (indices.length && !indices.includes(state.adminIndex)) {
+          state.adminIndex = indices[0];
+        }
+
+        const listTitle = document.getElementById('adminListTitle');
+        if (listTitle) listTitle.textContent = state.adminFilterRound;
+        const listCount = document.getElementById('adminListCount');
+        if (listCount) listCount.textContent = `${indices.length} vragen`;
+
+        const listEl = document.getElementById('adminQuestionList');
+        if (listEl) {
+          listEl.innerHTML = indices.map((i) => {
+            const item = state.questions[i];
+            const active = i === state.adminIndex ? 'active' : '';
+            const musicIcon = item.audioUrl ? ' 🎵' : '';
+            const letters = ['A', 'B', 'C', 'D'];
+            return `<button data-q-idx="${i}" class="admin-q-item ${active}">
+              <span class="admin-q-num">#${i + 1}</span>
+              <span style="flex:1; min-width:0;">
+                <div class="admin-q-text">${item.prompt}${musicIcon}</div>
+                <div class="admin-q-meta">Juist: ${letters[item.correctIndex]} · ${item.points} pt</div>
+              </span>
+            </button>`;
+          }).join('');
+        }
+
+        const editRound = document.getElementById('editRound');
+        if (editRound) {
+          editRound.innerHTML = ORDERED_ROUNDS.map((r) => `<option value="${r}">${r}</option>`).join('');
+        }
+
+        const q = state.questions[state.adminIndex];
+        if (!q) return;
+        const badge = document.getElementById('adminEditingBadge');
+        if (badge) badge.textContent = `#${state.adminIndex + 1} · ${q.round}`;
+
+        document.getElementById('editRound').value = q.round;
+        document.getElementById('editPoints').value = q.points;
+        document.getElementById('editCorrect').value = String(q.correctIndex);
+        document.getElementById('editPrompt').value = q.prompt;
+        [0, 1, 2, 3].forEach((i) => {
+          const optEl = document.getElementById('editOpt' + i);
+          if (optEl) optEl.value = q.options[i] || '';
+        });
+        document.getElementById('editAudio').value = q.audioUrl || '';
+
+        const altEl = document.getElementById('editAltQuestion');
+        if (altEl) {
+          const alts = ALT_QUESTIONS[q.round] || ALT_QUESTIONS.Algemeen;
+          altEl.innerHTML = `<option value="">-- Kies alternatieve vraag (${alts.length} voor ${q.round}) --</option>` +
+            alts.map((a, idx) => `<option value="${idx}">${a.prompt}</option>`).join('');
+        }
+      }
+
+      function renderLive() {
+        const q = state.questions[state.liveIndex];
+        if (!q) return;
+        document.getElementById('liveRoundBadge').textContent = q.round;
+        document.getElementById('liveProgress').textContent = `Vraag ${state.liveIndex + 1} / ${state.questions.length}`;
+        document.getElementById('livePointsBadge').textContent = `${state.doubleActive ? q.points * 2 : q.points} pt`;
+        document.getElementById('livePrompt').textContent = q.prompt;
+        updateTimerUI();
+
+        const breakCard = document.getElementById('roundBreakCard');
+        if (breakCard) {
+          breakCard.classList.toggle('hidden', !state.roundBreak);
+          if (state.roundBreak) {
+            document.getElementById('roundBreakTitle').textContent = `☕ Pauze — straks: ${q.round}`;
+            const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+            document.getElementById('roundBreakStandings').innerHTML = sorted
+              .map((t, i) => `<div class="team-row" style="cursor:default;"><strong>#${i + 1} ${t.name}</strong><span class="team-score">${t.score}</span></div>`)
+              .join('');
+          }
+        }
+
+        const audioBox = document.getElementById('liveAudioBox');
+        const maskWrap = document.getElementById('spotifyMaskWrap');
+        const maskFrame = document.getElementById('spotifyMaskFrame');
+        const revealWrap = document.getElementById('spotifyRevealWrap');
+        const embedUrl = toSpotifyEmbedUrl(q.audioUrl);
+        if (q.round === 'Muziek' || q.audioUrl) {
+          audioBox.classList.remove('hidden');
+          if (embedUrl && !state.revealed) {
+            maskWrap.classList.remove('hidden');
+            if (maskFrame.src !== embedUrl) maskFrame.src = embedUrl;
+            revealWrap.classList.add('hidden');
+          } else if (embedUrl && state.revealed) {
+            maskWrap.classList.add('hidden');
+            revealWrap.classList.remove('hidden');
+            revealWrap.innerHTML = `<iframe style="border-radius:12px; width:100%; max-width:340px; height:152px; border:0;" src="${embedUrl}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+          } else {
+            maskWrap.classList.add('hidden');
+            revealWrap.classList.add('hidden');
+          }
+        } else {
+          audioBox.classList.add('hidden');
+        }
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const colorCls = ['option-a', 'option-b', 'option-c', 'option-d'];
+        document.getElementById('liveOptions').innerHTML = q.options.map((opt, i) => {
+          const elim = state.eliminatedOptions.includes(i);
+          const cls = ['option', colorCls[i]];
+          if (elim) cls.push('eliminated');
+          if (state.revealed) cls.push(i === q.correctIndex ? 'correct' : 'wrong');
+          return `<button data-opt="${i}" class="${cls.join(' ')}" ${state.revealed || elim ? 'disabled' : ''}>
+            <span class="opt-key">${letters[i]}</span>
+            <span>${opt}</span>
+          </button>`;
+        }).join('');
+
+        const team = state.teams[state.activeTeamIndex];
+        document.getElementById('joker5050Btn').disabled = !team || !team.jokers.fifty || state.revealed;
+        document.getElementById('joker2xBtn').disabled = !team || !team.jokers.double || state.revealed;
+
+        document.getElementById('scoreboardList').innerHTML = state.teams.map((t, i) => `
+          <button data-team="${i}" class="team-row ${i === state.activeTeamIndex ? 'active' : ''}">
+            <span style="font-weight:700;">${t.name}</span>
+            <span class="team-score">${t.score}</span>
+          </button>
+        `).join('');
+      }
+
+      function renderAll() {
+        renderPlayer();
+        renderAdmin();
+        renderLobby();
+        renderLive();
+      }
+
+      const on = (id, ev, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(ev, fn);
+      };
+
+      function bindEvents() {
+        on('audioUnlockBanner', 'click', unlockAudio);
+        on('muteBtn', 'click', () => {
+          muted = !muted;
+          document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
+        });
+
+        on('navHome', 'click', () => setView('home'));
+        on('navPlayer', 'click', () => setView('player'));
+        on('navAdmin', 'click', () => setView('admin'));
+        on('navLobby', 'click', () => setView('lobby'));
+        on('navLive', 'click', () => { state.roundBreak = false; setView('live'); SFX.start(); startTimer(); });
+        on('homePlayerBtn', 'click', () => setView('player'));
+        on('homeAdminBtn', 'click', () => setView('admin'));
+        on('homeLiveBtn', 'click', () => setView('lobby'));
+
+        on('newPinBtn', 'click', () => {
+          state.pin = String(Math.floor(1000 + Math.random() * 9000));
+          SFX.click();
+          renderLobby();
+          showToast(`Nieuwe spelcode: ${state.pin}`);
+        });
+
+        on('lobbySeed5Btn', 'click', () => {
+          const btn = document.getElementById('seed5TeamsBtn');
+          if (btn) btn.click();
+        });
+
+        on('hostStartQuizBtn', 'click', () => {
+          if (!state.teams.length) return showToast('Wacht tot minimaal 1 team is aangemeld.', true);
+          state.liveIndex = 0;
+          state.revealed = false;
+          state.roundBreak = false;
+          state.eliminatedOptions = [];
+          state.doubleActive = false;
+          setView('live');
+          SFX.start();
+          startTimer();
+          showToast('De quiz is gestart!');
+        });
+
+        on('adminRoundTabs', 'click', (e) => {
+          const btn = e.target.closest('[data-round-tab]');
+          if (!btn) return;
+          state.adminFilterRound = btn.dataset.roundTab;
+          const indices = getFilteredAdminIndices();
+          if (indices.length) state.adminIndex = indices[0];
+          SFX.click();
+          renderAdmin();
+        });
+
+        on('adminQuestionList', 'click', (e) => {
+          const btn = e.target.closest('[data-q-idx]');
+          if (!btn) return;
+          state.adminIndex = Number(btn.dataset.qIdx);
+          SFX.click();
+          renderAdmin();
+        });
+
+        on('editAltQuestion', 'change', (e) => {
+          const val = e.target.value;
+          if (val === '') return;
+          const q = state.questions[state.adminIndex];
+          if (!q) return;
+          const alts = ALT_QUESTIONS[q.round] || ALT_QUESTIONS.Algemeen;
+          const alt = alts[Number(val)];
+          if (!alt) return;
+          document.getElementById('editPrompt').value = alt.prompt;
+          [0, 1, 2, 3].forEach((i) => {
+            document.getElementById('editOpt' + i).value = alt.options[i] || '';
+          });
+          document.getElementById('editCorrect').value = String(alt.correctIndex);
+          SFX.click();
+          showToast('Alternatieve vraag ingevuld — klik op "Vraag opslaan".');
+        });
+
+        on('genNamesBtn', 'click', () => {
+          const names = generateNames();
+          const wrap = document.getElementById('suggestionsWrap');
+          wrap.innerHTML = names.map((s) => `<button data-sugg="${s.emoji} ${s.name}" class="suggestion">${s.emoji} ${s.name}</button>`).join('');
+        });
+
+        on('suggestionsWrap', 'click', (e) => {
+          const btn = e.target.closest('[data-sugg]');
+          if (!btn) return;
+          document.getElementById('newTeamName').value = btn.dataset.sugg;
+          SFX.click();
+        });
+
+        on('createTeamBtn', 'click', () => {
+          const pinInput = document.getElementById('joinPinInput');
+          const enteredPin = pinInput ? pinInput.value.trim() : '';
+          if (enteredPin && enteredPin !== state.pin) {
+            return showToast(`Verkeerde spelcode! Gebruik ${state.pin}.`, true);
+          }
+          const nameInput = document.getElementById('newTeamName');
+          const memberInput = document.getElementById('newTeamFirstMember');
+          const name = nameInput.value.trim();
+          if (!name) return showToast('Vul eerst een teamnaam in.', true);
+          const firstMember = memberInput.value.trim();
+          state.teams.push({
+            id: 't_' + Date.now(),
+            name,
+            score: 0,
+            members: firstMember ? [firstMember] : [],
+            jokers: { fifty: true, double: true }
+          });
+          state.activeTeamIndex = state.teams.length - 1;
+          nameInput.value = '';
+          memberInput.value = '';
+          SFX.join();
+          saveState();
+          renderAll();
+          showToast(`Team "${name}" aangemeld in de lobby!`);
+        });
+
+        function addMember() {
+          const idx = Number(document.getElementById('memberTeamSelect').value);
+          const input = document.getElementById('newMemberName');
+          const member = input.value.trim();
+          const team = state.teams[idx];
+          if (!team) return;
+          if (!member) return showToast('Vul een naam voor het teamlid in.', true);
+          if (team.members.length >= 5) return showToast('Maximaal 5 leden per team.', true);
+          team.members.push(member);
+          state.activeTeamIndex = idx;
+          input.value = '';
+          SFX.join();
+          saveState();
+          renderAll();
+          showToast(`${member} toegevoegd aan ${team.name}.`);
+        }
+        on('addMemberBtn', 'click', addMember);
+        on('newMemberName', 'keydown', (e) => { if (e.key === 'Enter') addMember(); });
+
+        on('seed5TeamsBtn', 'click', () => {
+          state.teams = [
+            { id: 't1', name: 'De Bankzitters', score: 0, members: ['Patrick'], jokers: { fifty: true, double: true } },
+            { id: 't2', name: 'Team Puinhoop', score: 0, members: ['Lisa'], jokers: { fifty: true, double: true } },
+            { id: 't3', name: 'De Beterweters', score: 0, members: ['Sanne'], jokers: { fifty: true, double: true } },
+            { id: 't4', name: 'Geen Flauw Idee', score: 0, members: ['Daan'], jokers: { fifty: true, double: true } },
+            { id: 't5', name: 'Bier & Bitterballen', score: 0, members: ['Tim'], jokers: { fifty: true, double: true } }
+          ];
+          state.activeTeamIndex = 0;
+          SFX.join();
+          saveState();
+          renderAll();
+          showToast('5 testteams geladen! Je kunt nu als host live testen.');
+        });
+
+        function saveAdminQuestion() {
+          const q = state.questions[state.adminIndex];
+          if (!q) return;
+          q.round = document.getElementById('editRound').value;
+          q.points = Math.max(1, Number(document.getElementById('editPoints').value) || 10);
+          q.correctIndex = Number(document.getElementById('editCorrect').value);
+          q.prompt = document.getElementById('editPrompt').value.trim() || q.prompt;
+          q.options = [0, 1, 2, 3].map((i) => document.getElementById('editOpt' + i).value.trim());
+          q.audioUrl = document.getElementById('editAudio').value.trim();
+          saveState();
+          showToast(`Vraag #${state.adminIndex + 1} opgeslagen.`);
+        }
+        on('saveQuestionBtn', 'click', () => { saveAdminQuestion(); renderAdmin(); });
+        on('saveAndLiveBtn', 'click', () => {
+          saveAdminQuestion();
+          state.liveIndex = state.adminIndex;
+          state.eliminatedOptions = [];
+          state.doubleActive = false;
+          state.revealed = false;
+          state.roundBreak = false;
+          setView('live');
+          startTimer();
+        });
+        on('resetAllBtn', 'click', () => {
+          clearInterval(timerId);
+          if (bgAudio) { bgAudio.pause(); bgAudio.src = ''; }
+          localStorage.removeItem(STORAGE_KEY);
+          state.teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
+          state.questions = buildDefaultQuestions();
+          state.activeTeamIndex = 0;
+          state.adminIndex = 0;
+          state.liveIndex = 0;
+          state.eliminatedOptions = [];
+          state.doubleActive = false;
+          state.revealed = false;
+          state.roundBreak = false;
+          state.adminFilterRound = 'Familieronde';
+          renderAll();
+          showToast('Alles gereset naar 100 standaardvragen.');
+        });
+
+        on('liveOptions', 'click', (e) => {
+          const btn = e.target.closest('[data-opt]');
+          if (!btn || state.revealed) return;
+          const chosen = Number(btn.dataset.opt);
+          const q = state.questions[state.liveIndex];
+          const team = state.teams[state.activeTeamIndex];
+          state.revealed = true;
+          if (chosen === q.correctIndex) {
+            const pts = state.doubleActive ? q.points * 2 : q.points;
+            if (team) team.score += pts;
+            SFX.correct();
+            showToast(`Goed! +${pts} punten voor ${team ? team.name : 'team'}.`);
+          } else {
+            SFX.wrong();
+            showToast('Helaas, fout antwoord.', true);
+          }
+          state.doubleActive = false;
+          saveState();
+          renderLive();
+        });
+
+        on('joker5050Btn', 'click', () => {
+          const team = state.teams[state.activeTeamIndex];
+          const q = state.questions[state.liveIndex];
+          if (!team || !team.jokers.fifty) return;
+          team.jokers.fifty = false;
+          state.eliminatedOptions = [0, 1, 2, 3].filter((i) => i !== q.correctIndex).slice(0, 2);
+          SFX.click();
+          saveState();
+          renderLive();
+        });
+
+        on('joker2xBtn', 'click', () => {
+          const team = state.teams[state.activeTeamIndex];
+          if (!team || !team.jokers.double) return;
+          team.jokers.double = false;
+          state.doubleActive = true;
+          SFX.join();
+          saveState();
+          renderLive();
+        });
+
+        on('revealBtn', 'click', () => { state.revealed = true; renderLive(); });
+        on('continueNextRoundBtn', 'click', () => {
+          state.roundBreak = false;
+          renderLive();
+          startTimer();
+        });
+        on('prevQBtn', 'click', () => moveQ(-1));
+        on('nextQBtn', 'click', () => moveQ(1));
+
+        function moveQ(delta) {
+          const prevRound = (state.questions[state.liveIndex] || {}).round;
+          state.liveIndex = (state.liveIndex + delta + state.questions.length) % state.questions.length;
+          const nextRound = (state.questions[state.liveIndex] || {}).round;
+          state.eliminatedOptions = [];
+          state.doubleActive = false;
+          state.revealed = false;
+          if (bgAudio) bgAudio.pause();
+          const playBtn = document.getElementById('playAudioBtn');
+          if (playBtn) playBtn.textContent = '▶ Play';
+          if (delta > 0 && prevRound && nextRound && prevRound !== nextRound) {
+            state.roundBreak = true;
+            clearInterval(timerId);
+            saveState();
+            renderLive();
+            return;
+          }
+          state.roundBreak = false;
+          saveState();
+          renderLive();
+          startTimer();
+        }
+
+        on('scoreboardList', 'click', (e) => {
+          const btn = e.target.closest('[data-team]');
+          if (!btn) return;
+          state.activeTeamIndex = Number(btn.dataset.team);
+          saveState();
+          renderLive();
+        });
+
+        on('playAudioBtn', 'click', () => {
+          unlockAudio();
+          const q = state.questions[state.liveIndex];
+          const btn = document.getElementById('playAudioBtn');
+          const url = (q && q.audioUrl ? q.audioUrl : '').trim();
+          const embedUrl = toSpotifyEmbedUrl(url);
+          if (embedUrl) {
+            showToast('Gebruik de afgedekte Spotify Play-knop hieronder.');
+            return;
+          }
+          if (url && /^https?:\/\//i.test(url)) {
+            if (!bgAudio) bgAudio = new Audio();
+            if (!bgAudio.paused && bgAudio.src === url) {
+              bgAudio.pause();
+              btn.textContent = '▶ Play';
+              return;
+            }
+            bgAudio.src = url;
+            bgAudio.play()
+              .then(() => { btn.textContent = '⏸ Pauze'; })
+              .catch(() => { showToast('Browser blokkeert dit audiobestand.', true); });
+            return;
+          }
+          showToast('Geen audiobestand of Spotify-link ingesteld bij Beheerder.', true);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (state.view !== 'live') return;
+          const tag = (e.target && e.target.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (state.roundBreak) {
+              state.roundBreak = false;
+              renderLive();
+              startTimer();
+            } else if (!state.revealed) {
+              state.revealed = true;
+              renderLive();
+            } else {
+              moveQ(1);
+            }
+          } else if (['1', '2', '3', '4'].includes(e.key) && !state.revealed && !state.roundBreak) {
+            const idx = Number(e.key) - 1;
+            const btn = document.querySelector(`#liveOptions [data-opt="${idx}"]`);
+            if (btn) btn.click();
+          }
+        });
+      }
+
+      loadState();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
