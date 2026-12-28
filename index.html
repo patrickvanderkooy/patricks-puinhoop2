@@ -22,11 +22,10 @@
       position: fixed;
       inset: -50%;
       background:
-        radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.4), transparent 45%),
-        radial-gradient(circle at 80% 30%, rgba(236, 72, 153, 0.35), transparent 45%),
-        radial-gradient(circle at 50% 80%, rgba(59, 130, 246, 0.4), transparent 50%),
-        radial-gradient(circle at 10% 90%, rgba(16, 185, 129, 0.3), transparent 45%),
-        radial-gradient(circle at 90% 10%, rgba(251, 191, 36, 0.25), transparent 40%);
+        radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 30%, rgba(236, 72, 153, 0.3), transparent 45%),
+        radial-gradient(circle at 50% 80%, rgba(59, 130, 246, 0.35), transparent 50%),
+        radial-gradient(circle at 10% 90%, rgba(16, 185, 129, 0.25), transparent 45%);
       animation: auroraMove 14s ease-in-out infinite alternate;
       z-index: -2;
       filter: blur(40px);
@@ -194,7 +193,6 @@
       background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148,163,184,0.18);
       color: #e2e8f0; cursor: pointer; display: flex; gap: 10px; align-items: flex-start;
     }
-    .admin-q-item:hover { border-color: rgba(168,85,247,0.55); background: rgba(30,41,59,0.85); }
     .admin-q-item.active {
       border-color: #a855f7; background: rgba(88, 28, 135, 0.35);
       box-shadow: 0 0 0 1px rgba(168,85,247,0.5);
@@ -277,94 +275,101 @@
   <main class="app">
     <header>
       <h1 class="title">Patrick's Puinhoop</h1>
-      <p class="subtitle">Flashy Editie · 100 vragen · 6 rondes · Teamnaamgenerator · Jokers</p>
-      <nav class="nav-bar">
+      <p class="subtitle">Live Pubquiz · 100 vragen · 6 rondes</p>
+      <nav id="mainNav" class="nav-bar hidden">
         <button id="navHome" class="btn btn-ghost">🏠 Start</button>
+        <button id="navLobby" class="btn btn-warning">🎮 Lobby (Host)</button>
         <button id="navPlayer" class="btn btn-ghost">👥 Deelnemer</button>
         <button id="navAdmin" class="btn btn-ghost">🛠️ Beheerder</button>
-        <button id="navLobby" class="btn btn-warning">🎮 Lobby (Host)</button>
         <button id="navLive" class="btn btn-primary">🎬 Live Quiz</button>
       </nav>
     </header>
 
     <div id="toast" class="toast hidden"></div>
 
-    <section id="viewLobby" class="hidden card" style="text-align:center;">
-      <span class="badge">Kahoot-stijl Lobby</span>
-      <h2 style="margin-top:10px; font-size:1.6rem;">Meld je aan met deze spelcode</h2>
+    <!-- RUSTIGE STARTPAGINA -->
+    <section id="viewHome" class="card" style="text-align:center; max-width:680px; margin:0 auto; padding:28px 22px;">
+      <h2 style="font-size:1.5rem; margin-bottom:8px;">Wie ben jij?</h2>
+      <p style="color:#94a3b8; margin-bottom:22px;">Kies hieronder om te beginnen — lekker overzichtelijk.</p>
+      <div class="grid-2" style="gap:16px;">
+        <button id="homeHostBtn" class="btn btn-warning" style="padding:26px 18px; font-size:1.15rem; text-align:center;">
+          <div style="font-size:2rem; margin-bottom:8px;">🎮</div>
+          <div>Ik ben Host</div>
+          <div style="font-size:0.8rem; font-weight:500; opacity:0.85; margin-top:4px;">Toon spelcode &amp; start de quiz</div>
+        </button>
+        <button id="homePlayerBtn" class="btn btn-primary" style="padding:26px 18px; font-size:1.15rem; text-align:center;">
+          <div style="font-size:2rem; margin-bottom:8px;">📱</div>
+          <div>Ik ben Deelnemer</div>
+          <div style="font-size:0.8rem; font-weight:500; opacity:0.9; margin-top:4px;">Meld je team aan met de spelcode</div>
+        </button>
+      </div>
+      <div style="margin-top:18px;">
+        <button id="homeAdminBtn" class="btn btn-ghost" style="font-size:0.85rem;">🛠️ Vragen beheren (Host)</button>
+      </div>
+    </section>
+
+    <!-- LOBBY (HOST) -->
+    <section id="viewLobby" class="hidden card" style="text-align:center; max-width:760px; margin:0 auto;">
+      <span class="badge">Live gekoppeld via Supabase</span>
+      <h2 style="margin-top:10px; font-size:1.6rem;">Laat iedereen inloggen met deze code</h2>
       <div id="lobbyPinCode" class="lobby-code">4829</div>
-      <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:10px;">
-        Deelnemers kiezen tab <strong>Deelnemer</strong>, vullen de code en hun teamnaam in, en verschijnen hieronder.
+      <p style="color:#94a3b8; font-size:0.92rem; margin-bottom:12px;">
+        Op telefoon: ga naar <strong>patricks-puinhoop2.vercel.app</strong> → kies <strong>Ik ben Deelnemer</strong>.
       </p>
       <div class="row" style="justify-content:center; margin-bottom:12px;">
         <button id="newPinBtn" class="btn btn-ghost">🔄 Nieuwe code</button>
+        <button id="refreshLobbyBtn" class="btn btn-ghost">↻ Ververs</button>
         <button id="lobbySeed5Btn" class="btn btn-ghost">🧪 +5 testteams</button>
         <span id="lobbyCountBadge" class="badge">0 teams klaar</span>
       </div>
       <div id="lobbyTeamsGrid" class="lobby-grid"></div>
-      <button id="hostStartQuizBtn" class="btn btn-success btn-full" style="font-size:1.2rem; padding:16px; margin-top:12px;">
+      <button id="hostStartQuizBtn" class="btn btn-success btn-full" style="font-size:1.25rem; padding:18px; margin-top:14px;">
         🚀 Start de quiz!
       </button>
     </section>
 
-    <section id="viewHome" class="card">
-      <div class="grid-3">
-        <button id="homePlayerBtn" class="btn btn-ghost" style="text-align:left; padding:18px;">
-          <div style="font-size:1.15rem; margin-bottom:6px;">👥 Deelnemer</div>
-          <div style="font-size:0.82rem; color:#cbd5e1; font-weight:500;">Maak teams, voeg leden toe en gebruik de teamnaamgenerator.</div>
-        </button>
-        <button id="homeAdminBtn" class="btn btn-ghost" style="text-align:left; padding:18px;">
-          <div style="font-size:1.15rem; margin-bottom:6px;">🛠️ Beheerder</div>
-          <div style="font-size:0.82rem; color:#cbd5e1; font-weight:500;">Overzichtelijk per ronde alle vragen bekijken &amp; bewerken.</div>
-        </button>
-        <button id="homeLiveBtn" class="btn btn-primary" style="text-align:left; padding:18px;">
-          <div style="font-size:1.15rem; margin-bottom:6px;">🎬 Start Pubquiz</div>
-          <div style="font-size:0.82rem; color:#f3e8ff; font-weight:500;">Speel live met timer, 50/50, 2x Punten en scorebord.</div>
-        </button>
-      </div>
-    </section>
-
+    <!-- DEELNEMER -->
     <section id="viewPlayer" class="hidden">
       <div class="grid-2">
         <div class="card">
-          <h2 style="margin-bottom:10px;">Inloggen bij de quiz</h2>
-          <label for="joinPinInput">Spelcode (zie Host Lobby)</label>
-          <input id="joinPinInput" type="text" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.3rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fbbf24;" />
+          <h2 style="margin-bottom:10px;">Aanmelden met spelcode</h2>
+          <label for="joinPinInput">Spelcode (zie Host-scherm)</label>
+          <input id="joinPinInput" type="text" inputmode="numeric" maxlength="6" placeholder="Bijv. 4829" style="font-size:1.4rem; font-weight:800; letter-spacing:6px; text-align:center; color:#fbbf24;" />
           <label for="newTeamName">Teamnaam</label>
           <input id="newTeamName" type="text" placeholder="Bijv. De Knettergekke Pinguïns" />
-          <label for="newTeamFirstMember">Eerste teamlid (optioneel)</label>
+          <label for="newTeamFirstMember">Jouw naam (optioneel)</label>
           <input id="newTeamFirstMember" type="text" placeholder="Bijv. Patrick" />
           <div class="row" style="margin-bottom:14px;">
-            <button id="createTeamBtn" class="btn btn-primary">Team aanmaken</button>
-            <button id="genNamesBtn" class="btn btn-warning">🎲 Genereer 8 namen</button>
+            <button id="createTeamBtn" class="btn btn-success btn-full" style="font-size:1.05rem; padding:14px;">✅ Aanmelden voor de quiz</button>
+            <button id="genNamesBtn" class="btn btn-warning btn-full">🎲 Genereer 8 leuke teamnamen</button>
           </div>
           <div id="suggestionsWrap"></div>
-          <hr style="border:none; border-top:1px solid rgba(148,163,184,0.2); margin:16px 0;" />
-          <h3 style="margin-bottom:10px;">Lid toevoegen aan team</h3>
-          <label for="memberTeamSelect">Kies team</label>
-          <select id="memberTeamSelect"></select>
-          <label for="newMemberName">Naam teamlid</label>
-          <input id="newMemberName" type="text" placeholder="Naam (Enter om toe te voegen)" />
-          <button id="addMemberBtn" class="btn btn-success btn-full">+ Lid toevoegen (max. 5)</button>
         </div>
 
         <div class="card">
           <div class="row between" style="margin-bottom:12px;">
-            <h2>Teams &amp; leden</h2>
+            <h2>Aangemelde teams</h2>
             <span id="teamCountBadge" class="badge">0 teams</span>
           </div>
-          <button id="seed5TeamsBtn" class="btn btn-warning btn-full" style="margin-bottom:12px;">🧪 Testmodus: laad 5 teams</button>
           <div id="playerTeamsList"></div>
+          <hr style="border:none; border-top:1px solid rgba(148,163,184,0.2); margin:16px 0;" />
+          <h3 style="margin-bottom:8px; font-size:1rem;">Extra lid toevoegen</h3>
+          <label for="memberTeamSelect">Kies team</label>
+          <select id="memberTeamSelect"></select>
+          <label for="newMemberName">Naam teamlid</label>
+          <input id="newMemberName" type="text" placeholder="Naam (Enter om toe te voegen)" />
+          <button id="addMemberBtn" class="btn btn-ghost btn-full">+ Lid toevoegen (max. 5)</button>
         </div>
       </div>
     </section>
 
+    <!-- BEHEERDER -->
     <section id="viewAdmin" class="hidden">
       <div class="card" style="padding:16px 20px;">
         <div class="row between" style="margin-bottom:10px;">
           <div>
             <h2>Vragenoverzicht per ronde</h2>
-            <div style="font-size:0.8rem; color:#94a3b8;">Kies een ronde om alle vragen rustig onder elkaar te zien en klik op een vraag om hem rechts te bewerken.</div>
+            <div style="font-size:0.8rem; color:#94a3b8;">Kies een ronde en klik op een vraag om hem rechts te bewerken.</div>
           </div>
           <button id="resetAllBtn" class="btn btn-danger">Reset alles</button>
         </div>
@@ -382,7 +387,7 @@
 
         <div class="card">
           <div class="row between" style="margin-bottom:12px;">
-            <h3 id="adminEditingTitle">Vraag bewerken</h3>
+            <h3>Vraag bewerken</h3>
             <span id="adminEditingBadge" class="badge">#1</span>
           </div>
 
@@ -417,10 +422,10 @@
             <div><label for="editOpt2">Optie C</label><input id="editOpt2" type="text" /></div>
             <div><label for="editOpt3">Optie D</label><input id="editOpt3" type="text" /></div>
           </div>
-          <label for="editAudio">Audio-URL of Spotify-link (Muziekronde — optioneel)</label>
-          <input id="editAudio" type="url" placeholder="https://open.spotify.com/track/... of https://voorbeeld.nl/fragment.mp3" />
+          <label for="editAudio">Audio-URL of Spotify-link (optioneel)</label>
+          <input id="editAudio" type="url" placeholder="https://open.spotify.com/track/..." />
 
-          <label for="editAltQuestion">Alternatieve vraag kiezen (vervangt huidige vraag direct)</label>
+          <label for="editAltQuestion">Alternatieve vraag kiezen</label>
           <select id="editAltQuestion"></select>
 
           <div class="row">
@@ -431,6 +436,7 @@
       </div>
     </section>
 
+    <!-- LIVE QUIZ -->
     <section id="viewLive" class="hidden">
       <div class="live-layout">
         <div class="card">
@@ -479,7 +485,7 @@
 
         <div id="roundBreakCard" class="card hidden" style="text-align:center;">
           <h2 id="roundBreakTitle" style="margin-bottom:8px;">☕ Pauze na ronde</h2>
-          <p style="color:#94a3b8; margin-bottom:14px;">Bekijk de tussenstand en klik hieronder om door te gaan naar de volgende ronde.</p>
+          <p style="color:#94a3b8; margin-bottom:14px;">Bekijk de tussenstand en ga door naar de volgende ronde.</p>
           <div id="roundBreakStandings" style="margin-bottom:16px; text-align:left;"></div>
           <button id="continueNextRoundBtn" class="btn btn-success btn-full">Verder naar volgende ronde →</button>
         </div>
@@ -493,51 +499,33 @@
         </aside>
       </div>
     </section>
-    <section id="viewHome" class="card" style="max-width:680px; margin:12px auto 0; text-align:center; padding:28px 22px;">
-      <span class="badge" style="margin-bottom:10px;">Kies wat je wilt doen</span>
-      <h2 style="font-size:1.5rem; margin-bottom:20px;">Welkom bij Patrick's Puinhoop!</h2>
-      <div class="grid-2" style="gap:16px;">
-        <button id="homeLiveBtn" class="btn btn-success" style="padding:26px 18px; font-size:1.15rem; border-radius:16px;">
-          <div style="font-size:2rem; margin-bottom:6px;">🎬</div>
-          <div><strong>Ik ben Host</strong></div>
-          <div style="font-size:0.82rem; font-weight:500; opacity:0.9; margin-top:4px;">Open de lobby &amp; start de quiz</div>
-        </button>
-        <button id="homePlayerBtn" class="btn btn-primary" style="padding:26px 18px; font-size:1.15rem; border-radius:16px;">
-          <div style="font-size:2rem; margin-bottom:6px;">👥</div>
-          <div><strong>Ik ben Deelnemer</strong></div>
-          <div style="font-size:0.82rem; font-weight:500; opacity:0.9; margin-top:4px;">Vul spelcode &amp; teamnaam in</div>
-        </button>
-      </div>
-      <div style="margin-top:16px;">
-        <button id="homeAdminBtn" class="btn btn-ghost" style="font-size:0.88rem; padding:9px 16px;">🛠️ Vragen bekijken / aanpassen (Beheerder)</button>
-      </div>
-    </section>
-
   </main>
 
   <script>
     (function () {
       'use strict';
 
-      // --- SUPABASE LIVE MULTIPLAYER KOPPELING ---
+      // --- Supabase koppeling ---
       const SUPABASE_URL = 'https://kysntchoczyuxxuejrlh.supabase.co';
       const SUPABASE_KEY = 'sb_publishable_by1IWwJYFulri_9pR-e0cA_3pDcwhZM';
-      const sb = (window.supabase && SUPABASE_URL && SUPABASE_KEY)
-        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-        : null;
+      let sb = null;
+      let sbChannel = null;
+      let lobbyPollTimer = null;
+      try {
+        if (window.supabase && typeof window.supabase.createClient === 'function') {
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        }
+      } catch (e) {
+        console.warn('Supabase niet geladen:', e);
+      }
 
       let audioCtx = null;
       let muted = false;
       let timerId = null;
       let bgAudio = null;
 
-      const STORAGE_KEY = 'patricks_puinhoop_flashy_v2';
+      const STORAGE_KEY = 'patricks_puinhoop_flashy_v3';
       const ORDERED_ROUNDS = ['Familieronde', 'Natuur NL', 'Muziek', 'YouTube', 'Film & TV', 'Algemeen'];
-
-      const DEFAULT_TEAMS = [
-        { id: 't1', name: 'De Bankzitters', score: 0, members: ['Patrick'], jokers: { fifty: true, double: true } },
-        { id: 't2', name: 'Team Puinhoop', score: 0, members: ['Lisa'], jokers: { fifty: true, double: true } }
-      ];
 
       const ALT_QUESTIONS = {
         Familieronde: [
@@ -604,7 +592,7 @@
       const state = {
         view: 'home',
         pin: String(Math.floor(1000 + Math.random() * 9000)),
-        teams: JSON.parse(JSON.stringify(DEFAULT_TEAMS)),
+        teams: [],
         questions: buildDefaultQuestions(),
         activeTeamIndex: 0,
         adminIndex: 0,
@@ -622,27 +610,22 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
           const saved = JSON.parse(raw);
-          if (Array.isArray(saved.teams) && saved.teams.length) state.teams = saved.teams;
           if (Array.isArray(saved.questions) && saved.questions.length === 100) state.questions = saved.questions;
         } catch (e) {}
       }
 
       function saveState() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ teams: state.teams, questions: state.questions }));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ questions: state.questions }));
         } catch (e) {}
       }
 
-      async function syncRoomToSupabase(status = 'lobby') {
-        if (!sb) return;
+      // --- Supabase functies ---
+      async function ensureRoom(pin) {
+        if (!sb || !pin) return;
         try {
-          await sb.from('rooms').upsert({
-            pin: state.pin,
-            status,
-            current_question: state.liveIndex,
-            updated_at: new Date().toISOString()
-          });
-        } catch (e) {}
+          await sb.from('rooms').upsert({ pin, status: 'lobby', current_question: 0 }, { onConflict: 'pin' });
+        } catch (e) { console.warn(e); }
       }
 
       async function fetchTeamsForPin(pin) {
@@ -653,59 +636,44 @@
             .select('*')
             .eq('room_pin', pin)
             .order('created_at', { ascending: true });
-          if (!error && Array.isArray(data)) {
-            state.teams = data.map((t) => ({
-              id: t.id,
-              name: t.name,
-              score: t.score || 0,
-              members: Array.isArray(t.members) ? t.members : [],
-              jokers: t.jokers || { fifty: true, double: true }
+          if (error) { console.warn('Supabase fetch error:', error); return; }
+          if (Array.isArray(data)) {
+            state.teams = data.map((row) => ({
+              id: row.id,
+              name: row.name,
+              score: row.score || 0,
+              members: Array.isArray(row.members) ? row.members : [],
+              jokers: row.jokers || { fifty: true, double: true }
             }));
-            saveState();
-            renderAll();
+            renderLobby();
+            renderPlayer();
+            renderLive();
           }
-        } catch (e) {}
+        } catch (e) { console.warn(e); }
       }
 
-      let roomChannel = null;
-      let lobbyPollTimer = null;
+      function subscribeRoom(pin) {
+        if (!sb || !pin) return;
+        if (sbChannel) {
+          try { sb.removeChannel(sbChannel); } catch (e) {}
+          sbChannel = null;
+        }
+        sbChannel = sb.channel(`room_${pin}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: `room_pin=eq.${pin}` }, () => {
+            fetchTeamsForPin(pin);
+          })
+          .subscribe();
+      }
 
       function startLobbyPolling() {
-        clearInterval(lobbyPollTimer);
-        if (!sb) return;
+        stopLobbyPolling();
         lobbyPollTimer = setInterval(() => {
-          if (state.view === 'lobby') {
-            fetchTeamsForPin(state.pin);
-          } else {
-            clearInterval(lobbyPollTimer);
-          }
+          if (state.view === 'lobby') fetchTeamsForPin(state.pin);
         }, 3000);
       }
 
-      function subscribeToRoom(pin) {
-        if (!sb || !pin) return;
-        if (roomChannel) {
-          sb.removeChannel(roomChannel);
-          roomChannel = null;
-        }
-        roomChannel = sb
-          .channel('pubquiz_' + pin)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: 'room_pin=eq.' + pin }, () => {
-            fetchTeamsForPin(pin);
-          })
-          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: 'pin=eq.' + pin }, (payload) => {
-            const row = payload && payload.new;
-            if (!row) return;
-            if (row.status === 'live' && state.view !== 'live') {
-              state.liveIndex = Number(row.current_question) || 0;
-              state.revealed = false;
-              state.roundBreak = false;
-              setView('live');
-              SFX.start();
-              startTimer();
-            }
-          })
-          .subscribe();
+      function stopLobbyPolling() {
+        if (lobbyPollTimer) { clearInterval(lobbyPollTimer); lobbyPollTimer = null; }
       }
 
       function getCtx() {
@@ -774,7 +742,7 @@
         el.textContent = msg;
         el.className = 'toast' + (isError ? ' error' : '');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
       }
 
       function setView(v) {
@@ -783,11 +751,16 @@
           const el = document.getElementById('view' + name);
           if (el) el.classList.toggle('hidden', name.toLowerCase() !== v);
         });
+        const nav = document.getElementById('mainNav');
+        if (nav) nav.classList.toggle('hidden', v === 'home');
         if (v !== 'live') clearInterval(timerId);
         if (v === 'lobby') {
+          ensureRoom(state.pin);
+          fetchTeamsForPin(state.pin);
+          subscribeRoom(state.pin);
           startLobbyPolling();
         } else {
-          clearInterval(lobbyPollTimer);
+          stopLobbyPolling();
         }
         renderAll();
       }
@@ -801,10 +774,8 @@
         if (gridEl) {
           gridEl.innerHTML = state.teams.length
             ? state.teams.map((t) => `<div class="lobby-chip">${t.name}</div>`).join('')
-            : '<div style="color:#94a3b8;">Nog geen teams aangemeld...</div>';
+            : '<div style="color:#94a3b8;">Wachten op teams... (ververst elke 3 sec)</div>';
         }
-        const joinPin = document.getElementById('joinPinInput');
-        if (joinPin && !joinPin.value) joinPin.placeholder = `Bijv. ${state.pin}`;
       }
 
       function updateTimerUI() {
@@ -860,15 +831,17 @@
 
         const list = document.getElementById('playerTeamsList');
         if (list) {
-          list.innerHTML = state.teams.map((t, i) => `
-            <div class="team-row ${i === state.activeTeamIndex ? 'active' : ''}" style="cursor:default; align-items:flex-start;">
-              <div>
-                <div style="font-weight:800; margin-bottom:4px;">${t.name}</div>
-                <div>${(t.members || []).map((m) => `<span class="pill-member">${m}</span>`).join('') || '<span style="font-size:0.78rem; color:#94a3b8;">Nog geen leden</span>'}</div>
+          list.innerHTML = state.teams.length
+            ? state.teams.map((t, i) => `
+              <div class="team-row ${i === state.activeTeamIndex ? 'active' : ''}" style="cursor:default; align-items:flex-start;">
+                <div>
+                  <div style="font-weight:800; margin-bottom:4px;">${t.name}</div>
+                  <div>${(t.members || []).map((m) => `<span class="pill-member">${m}</span>`).join('') || '<span style="font-size:0.78rem; color:#94a3b8;">Nog geen leden</span>'}</div>
+                </div>
+                <div class="team-score">${t.score}</div>
               </div>
-              <div class="team-score">${t.score}</div>
-            </div>
-          `).join('');
+            `).join('')
+            : '<div style="color:#94a3b8;">Nog geen teams aangemeld voor deze spelcode.</div>';
         }
       }
 
@@ -886,9 +859,7 @@
         }
 
         const indices = getFilteredAdminIndices();
-        if (indices.length && !indices.includes(state.adminIndex)) {
-          state.adminIndex = indices[0];
-        }
+        if (indices.length && !indices.includes(state.adminIndex)) state.adminIndex = indices[0];
 
         const listTitle = document.getElementById('adminListTitle');
         if (listTitle) listTitle.textContent = state.adminFilterRound;
@@ -897,11 +868,11 @@
 
         const listEl = document.getElementById('adminQuestionList');
         if (listEl) {
+          const letters = ['A', 'B', 'C', 'D'];
           listEl.innerHTML = indices.map((i) => {
             const item = state.questions[i];
             const active = i === state.adminIndex ? 'active' : '';
             const musicIcon = item.audioUrl ? ' 🎵' : '';
-            const letters = ['A', 'B', 'C', 'D'];
             return `<button data-q-idx="${i}" class="admin-q-item ${active}">
               <span class="admin-q-num">#${i + 1}</span>
               <span style="flex:1; min-width:0;">
@@ -913,9 +884,7 @@
         }
 
         const editRound = document.getElementById('editRound');
-        if (editRound) {
-          editRound.innerHTML = ORDERED_ROUNDS.map((r) => `<option value="${r}">${r}</option>`).join('');
-        }
+        if (editRound) editRound.innerHTML = ORDERED_ROUNDS.map((r) => `<option value="${r}">${r}</option>`).join('');
 
         const q = state.questions[state.adminIndex];
         if (!q) return;
@@ -1031,35 +1000,47 @@
         on('navHome', 'click', () => setView('home'));
         on('navPlayer', 'click', () => setView('player'));
         on('navAdmin', 'click', () => setView('admin'));
-        on('navLobby', 'click', () => {
-          setView('lobby');
-          syncRoomToSupabase('lobby');
-          fetchTeamsForPin(state.pin);
-          subscribeToRoom(state.pin);
-        });
+        on('navLobby', 'click', () => setView('lobby'));
         on('navLive', 'click', () => { state.roundBreak = false; setView('live'); SFX.start(); startTimer(); });
+
+        on('homeHostBtn', 'click', () => setView('lobby'));
         on('homePlayerBtn', 'click', () => setView('player'));
         on('homeAdminBtn', 'click', () => setView('admin'));
-        on('homeLiveBtn', 'click', () => {
-          setView('lobby');
-          syncRoomToSupabase('lobby');
-          fetchTeamsForPin(state.pin);
-          subscribeToRoom(state.pin);
-        });
 
-        on('newPinBtn', 'click', () => {
+        on('newPinBtn', 'click', async () => {
           state.pin = String(Math.floor(1000 + Math.random() * 9000));
+          state.teams = [];
+          await ensureRoom(state.pin);
+          subscribeRoom(state.pin);
           SFX.click();
-          syncRoomToSupabase('lobby');
-          subscribeToRoom(state.pin);
-          fetchTeamsForPin(state.pin);
           renderLobby();
           showToast(`Nieuwe spelcode: ${state.pin}`);
         });
 
-        on('lobbySeed5Btn', 'click', () => {
-          const btn = document.getElementById('seed5TeamsBtn');
-          if (btn) btn.click();
+        on('refreshLobbyBtn', 'click', async () => {
+          SFX.click();
+          await fetchTeamsForPin(state.pin);
+          showToast('Lobby ververst.');
+        });
+
+        on('lobbySeed5Btn', 'click', async () => {
+          const demo = [
+            { id: 't1_' + state.pin, name: 'De Bankzitters', score: 0, members: ['Patrick'], jokers: { fifty: true, double: true } },
+            { id: 't2_' + state.pin, name: 'Team Puinhoop', score: 0, members: ['Lisa'], jokers: { fifty: true, double: true } },
+            { id: 't3_' + state.pin, name: 'De Beterweters', score: 0, members: ['Sanne'], jokers: { fifty: true, double: true } },
+            { id: 't4_' + state.pin, name: 'Geen Flauw Idee', score: 0, members: ['Daan'], jokers: { fifty: true, double: true } },
+            { id: 't5_' + state.pin, name: 'Bier & Bitterballen', score: 0, members: ['Tim'], jokers: { fifty: true, double: true } }
+          ];
+          state.teams = demo;
+          if (sb) {
+            await ensureRoom(state.pin);
+            await sb.from('teams').upsert(demo.map((t) => ({
+              id: t.id, room_pin: state.pin, name: t.name, score: 0, members: t.members, jokers: t.jokers
+            })), { onConflict: 'id' });
+          }
+          SFX.join();
+          renderAll();
+          showToast('5 testteams toegevoegd!');
         });
 
         on('hostStartQuizBtn', 'click', () => {
@@ -1069,59 +1050,10 @@
           state.roundBreak = false;
           state.eliminatedOptions = [];
           state.doubleActive = false;
-          syncRoomToSupabase('live');
           setView('live');
           SFX.start();
           startTimer();
           showToast('De quiz is gestart!');
-        });
-        on('createTeamBtn', 'click', async () => {
-          const pinInput = document.getElementById('joinPinInput');
-          const enteredPin = (pinInput ? pinInput.value.trim() : '') || state.pin;
-          const nameInput = document.getElementById('newTeamName');
-          const memberInput = document.getElementById('newTeamFirstMember');
-          const name = nameInput.value.trim();
-          if (!name) return showToast('Vul eerst een teamnaam in.', true);
-          const firstMember = memberInput.value.trim();
-          const newTeam = {
-            id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-            name,
-            score: 0,
-            members: firstMember ? [firstMember] : [],
-            jokers: { fifty: true, double: true }
-          };
-          state.pin = enteredPin;
-          state.teams.push(newTeam);
-          state.activeTeamIndex = state.teams.length - 1;
-          nameInput.value = '';
-          memberInput.value = '';
-          SFX.join();
-          saveState();
-          renderAll();
-
-          if (sb) {
-            try {
-              await syncRoomToSupabase('lobby');
-              await sb.from('teams').insert({
-                id: newTeam.id,
-                room_pin: enteredPin,
-                name: newTeam.name,
-                score: 0,
-                members: newTeam.members,
-                jokers: newTeam.jokers
-              });
-              subscribeToRoom(enteredPin);
-            } catch (e) {}
-          }
-          showToast(`Team "${name}" aangemeld in de lobby (${enteredPin})!`);
-        });
-
-        on('adminQuestionList', 'click', (e) => {
-          const btn = e.target.closest('[data-q-idx]');
-          if (!btn) return;
-          state.adminIndex = Number(btn.dataset.qIdx);
-          SFX.click();
-          renderAdmin();
         });
 
         on('adminRoundTabs', 'click', (e) => {
@@ -1133,6 +1065,27 @@
           SFX.click();
           renderAdmin();
         });
+
+        on('adminQuestionList', 'click', (e) => {
+          const btn = e.target.closest('[data-q-idx]');
+          if (!btn) return;
+          state.adminIndex = Number(btn.dataset.qIdx);
+          SFX.click();
+          renderAdmin();
+        });
+
+        on('editAltQuestion', 'change', (e) => {
+          const val = e.target.value;
+          if (val === '') return;
+          const q = state.questions[state.adminIndex];
+          if (!q) return;
+          const alts = ALT_QUESTIONS[q.round] || ALT_QUESTIONS.Algemeen;
+          const alt = alts[Number(val)];
+          if (!alt) return;
+          document.getElementById('editPrompt').value = alt.prompt;
+          [0, 1, 2, 3].forEach((i) => {
+            document.getElementById('editOpt' + i).value = alt.options[i] || '';
+          });
           document.getElementById('editCorrect').value = String(alt.correctIndex);
           SFX.click();
           showToast('Alternatieve vraag ingevuld — klik op "Vraag opslaan".');
@@ -1151,7 +1104,57 @@
           SFX.click();
         });
 
-        function addMember() {
+        on('createTeamBtn', 'click', async () => {
+          const pinInput = document.getElementById('joinPinInput');
+          const enteredPin = pinInput ? pinInput.value.trim() : '';
+          if (!enteredPin) return showToast('Vul eerst de spelcode in (zie scherm van de host).', true);
+          const nameInput = document.getElementById('newTeamName');
+          const memberInput = document.getElementById('newTeamFirstMember');
+          const name = nameInput.value.trim();
+          if (!name) return showToast('Vul eerst een teamnaam in.', true);
+          const firstMember = memberInput.value.trim();
+
+          const newTeam = {
+            id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+            name,
+            score: 0,
+            members: firstMember ? [firstMember] : [],
+            jokers: { fifty: true, double: true }
+          };
+
+          if (sb) {
+            try {
+              await ensureRoom(enteredPin);
+              const { error } = await sb.from('teams').insert({
+                id: newTeam.id,
+                room_pin: enteredPin,
+                name: newTeam.name,
+                score: 0,
+                members: newTeam.members,
+                jokers: newTeam.jokers
+              });
+              if (error) {
+                console.warn(error);
+                return showToast('Kon niet opslaan in Supabase: ' + error.message, true);
+              }
+              state.pin = enteredPin;
+              await fetchTeamsForPin(enteredPin);
+            } catch (e) {
+              return showToast('Verbindingsfout met Supabase.', true);
+            }
+          } else {
+            state.teams.push(newTeam);
+          }
+
+          state.activeTeamIndex = state.teams.length - 1;
+          nameInput.value = '';
+          memberInput.value = '';
+          SFX.join();
+          renderAll();
+          showToast(`Gelukt! "${name}" staat nu bij de host in beeld!`);
+        });
+
+        async function addMember() {
           const idx = Number(document.getElementById('memberTeamSelect').value);
           const input = document.getElementById('newMemberName');
           const member = input.value.trim();
@@ -1160,30 +1163,16 @@
           if (!member) return showToast('Vul een naam voor het teamlid in.', true);
           if (team.members.length >= 5) return showToast('Maximaal 5 leden per team.', true);
           team.members.push(member);
-          state.activeTeamIndex = idx;
+          if (sb) {
+            await sb.from('teams').update({ members: team.members }).eq('id', team.id);
+          }
           input.value = '';
           SFX.join();
-          saveState();
           renderAll();
           showToast(`${member} toegevoegd aan ${team.name}.`);
         }
         on('addMemberBtn', 'click', addMember);
         on('newMemberName', 'keydown', (e) => { if (e.key === 'Enter') addMember(); });
-
-        on('seed5TeamsBtn', 'click', () => {
-          state.teams = [
-            { id: 't1', name: 'De Bankzitters', score: 0, members: ['Patrick'], jokers: { fifty: true, double: true } },
-            { id: 't2', name: 'Team Puinhoop', score: 0, members: ['Lisa'], jokers: { fifty: true, double: true } },
-            { id: 't3', name: 'De Beterweters', score: 0, members: ['Sanne'], jokers: { fifty: true, double: true } },
-            { id: 't4', name: 'Geen Flauw Idee', score: 0, members: ['Daan'], jokers: { fifty: true, double: true } },
-            { id: 't5', name: 'Bier & Bitterballen', score: 0, members: ['Tim'], jokers: { fifty: true, double: true } }
-          ];
-          state.activeTeamIndex = 0;
-          SFX.join();
-          saveState();
-          renderAll();
-          showToast('5 testteams geladen! Je kunt nu als host live testen.');
-        });
 
         function saveAdminQuestion() {
           const q = state.questions[state.adminIndex];
@@ -1212,7 +1201,6 @@
           clearInterval(timerId);
           if (bgAudio) { bgAudio.pause(); bgAudio.src = ''; }
           localStorage.removeItem(STORAGE_KEY);
-          state.teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
           state.questions = buildDefaultQuestions();
           state.activeTeamIndex = 0;
           state.adminIndex = 0;
@@ -1223,10 +1211,10 @@
           state.roundBreak = false;
           state.adminFilterRound = 'Familieronde';
           renderAll();
-          showToast('Alles gereset naar 100 standaardvragen.');
+          showToast('Vragen gereset naar 100 standaardvragen.');
         });
 
-        on('liveOptions', 'click', (e) => {
+        on('liveOptions', 'click', async (e) => {
           const btn = e.target.closest('[data-opt]');
           if (!btn || state.revealed) return;
           const chosen = Number(btn.dataset.opt);
@@ -1235,7 +1223,10 @@
           state.revealed = true;
           if (chosen === q.correctIndex) {
             const pts = state.doubleActive ? q.points * 2 : q.points;
-            if (team) team.score += pts;
+            if (team) {
+              team.score += pts;
+              if (sb) await sb.from('teams').update({ score: team.score }).eq('id', team.id);
+            }
             SFX.correct();
             showToast(`Goed! +${pts} punten voor ${team ? team.name : 'team'}.`);
           } else {
@@ -1243,37 +1234,32 @@
             showToast('Helaas, fout antwoord.', true);
           }
           state.doubleActive = false;
-          saveState();
           renderLive();
         });
 
-        on('joker5050Btn', 'click', () => {
+        on('joker5050Btn', 'click', async () => {
           const team = state.teams[state.activeTeamIndex];
           const q = state.questions[state.liveIndex];
           if (!team || !team.jokers.fifty) return;
           team.jokers.fifty = false;
+          if (sb) await sb.from('teams').update({ jokers: team.jokers }).eq('id', team.id);
           state.eliminatedOptions = [0, 1, 2, 3].filter((i) => i !== q.correctIndex).slice(0, 2);
           SFX.click();
-          saveState();
           renderLive();
         });
 
-        on('joker2xBtn', 'click', () => {
+        on('joker2xBtn', 'click', async () => {
           const team = state.teams[state.activeTeamIndex];
           if (!team || !team.jokers.double) return;
           team.jokers.double = false;
+          if (sb) await sb.from('teams').update({ jokers: team.jokers }).eq('id', team.id);
           state.doubleActive = true;
           SFX.join();
-          saveState();
           renderLive();
         });
 
         on('revealBtn', 'click', () => { state.revealed = true; renderLive(); });
-        on('continueNextRoundBtn', 'click', () => {
-          state.roundBreak = false;
-          renderLive();
-          startTimer();
-        });
+        on('continueNextRoundBtn', 'click', () => { state.roundBreak = false; renderLive(); startTimer(); });
         on('prevQBtn', 'click', () => moveQ(-1));
         on('nextQBtn', 'click', () => moveQ(1));
 
@@ -1290,12 +1276,10 @@
           if (delta > 0 && prevRound && nextRound && prevRound !== nextRound) {
             state.roundBreak = true;
             clearInterval(timerId);
-            saveState();
             renderLive();
             return;
           }
           state.roundBreak = false;
-          saveState();
           renderLive();
           startTimer();
         }
@@ -1304,7 +1288,6 @@
           const btn = e.target.closest('[data-team]');
           if (!btn) return;
           state.activeTeamIndex = Number(btn.dataset.team);
-          saveState();
           renderLive();
         });
 
@@ -1333,35 +1316,11 @@
           }
           showToast('Geen audiobestand of Spotify-link ingesteld bij Beheerder.', true);
         });
-
-        document.addEventListener('keydown', (e) => {
-          if (state.view !== 'live') return;
-          const tag = (e.target && e.target.tagName || '').toLowerCase();
-          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-          if (e.code === 'Space') {
-            e.preventDefault();
-            if (state.roundBreak) {
-              state.roundBreak = false;
-              renderLive();
-              startTimer();
-            } else if (!state.revealed) {
-              state.revealed = true;
-              renderLive();
-            } else {
-              moveQ(1);
-            }
-          } else if (['1', '2', '3', '4'].includes(e.key) && !state.revealed && !state.roundBreak) {
-            const idx = Number(e.key) - 1;
-            const btn = document.querySelector(`#liveOptions [data-opt="${idx}"]`);
-            if (btn) btn.click();
-          }
-        });
       }
 
       loadState();
       bindEvents();
       renderAll();
-      subscribeToRoom(state.pin);
     })();
   </script>
 </body>
