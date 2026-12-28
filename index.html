@@ -622,10 +622,22 @@
 
       // --- Supabase functies ---
       async function ensureRoom(pin) {
-        if (!sb || !pin) return;
+        if (!sb || !pin) return false;
         try {
-          await sb.from('rooms').upsert({ pin, status: 'lobby', current_question: 0 }, { onConflict: 'pin' });
-        } catch (e) { console.warn(e); }
+          const { error } = await sb.from('rooms').upsert(
+            { pin, status: 'lobby', current_question: 0 },
+            { onConflict: 'pin' }
+          );
+          if (error) {
+            console.warn('Supabase room error:', error);
+            showToast('Supabase melding (rooms): ' + error.message, true);
+            return false;
+          }
+          return true;
+        } catch (e) {
+          console.warn(e);
+          return false;
+        }
       }
 
       async function fetchTeamsForPin(pin) {
@@ -636,7 +648,11 @@
             .select('*')
             .eq('room_pin', pin)
             .order('created_at', { ascending: true });
-          if (error) { console.warn('Supabase fetch error:', error); return; }
+          if (error) {
+            console.warn('Supabase fetch error:', error);
+            showToast('Kan teams niet laden uit Supabase: ' + error.message, true);
+            return;
+          }
           if (Array.isArray(data)) {
             state.teams = data.map((row) => ({
               id: row.id,
@@ -649,31 +665,10 @@
             renderPlayer();
             renderLive();
           }
-        } catch (e) { console.warn(e); }
-      }
-
-      function subscribeRoom(pin) {
-        if (!sb || !pin) return;
-        if (sbChannel) {
-          try { sb.removeChannel(sbChannel); } catch (e) {}
-          sbChannel = null;
+        } catch (e) {
+          console.warn(e);
+          showToast('Supabase verbindingsfout bij ophalen teams.', true);
         }
-        sbChannel = sb.channel(`room_${pin}`)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: `room_pin=eq.${pin}` }, () => {
-            fetchTeamsForPin(pin);
-          })
-          .subscribe();
-      }
-
-      function startLobbyPolling() {
-        stopLobbyPolling();
-        lobbyPollTimer = setInterval(() => {
-          if (state.view === 'lobby') fetchTeamsForPin(state.pin);
-        }, 3000);
-      }
-
-      function stopLobbyPolling() {
-        if (lobbyPollTimer) { clearInterval(lobbyPollTimer); lobbyPollTimer = null; }
       }
 
       function getCtx() {
@@ -745,6 +740,33 @@
         toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
       }
 
+      function subscribeRoom(pin) {
+        if (!sb || !pin) return;
+        if (sbChannel) {
+          try { sb.removeChannel(sbChannel); } catch (e) {}
+          sbChannel = null;
+        }
+        try {
+          sbChannel = sb
+            .channel('room_' + pin)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: 'room_pin=eq.' + pin }, () => {
+              fetchTeamsForPin(pin);
+            })
+            .subscribe();
+        } catch (e) {
+          console.warn('Realtime fout:', e);
+        }
+      }
+
+      function startLobbyPolling() {
+        clearInterval(lobbyPollTimer);
+        lobbyPollTimer = setInterval(() => {
+          if (state.view === 'lobby' && state.pin) {
+            fetchTeamsForPin(state.pin);
+          }
+        }, 3000);
+      }
+
       function setView(v) {
         state.view = v;
         ['Home', 'Player', 'Admin', 'Lobby', 'Live'].forEach((name) => {
@@ -755,12 +777,11 @@
         if (nav) nav.classList.toggle('hidden', v === 'home');
         if (v !== 'live') clearInterval(timerId);
         if (v === 'lobby') {
-          ensureRoom(state.pin);
-          fetchTeamsForPin(state.pin);
+          ensureRoom(state.pin).then(() => fetchTeamsForPin(state.pin));
           subscribeRoom(state.pin);
           startLobbyPolling();
         } else {
-          stopLobbyPolling();
+          clearInterval(lobbyPollTimer);
         }
         renderAll();
       }
@@ -774,8 +795,10 @@
         if (gridEl) {
           gridEl.innerHTML = state.teams.length
             ? state.teams.map((t) => `<div class="lobby-chip">${t.name}</div>`).join('')
-            : '<div style="color:#94a3b8;">Wachten op teams... (ververst elke 3 sec)</div>';
+            : '<div style="color:#94a3b8;">Nog geen teams aangemeld...</div>';
         }
+        const joinPin = document.getElementById('joinPinInput');
+        if (joinPin && !joinPin.value) joinPin.placeholder = `Bijv. ${state.pin}`;
       }
 
       function updateTimerUI() {
@@ -1122,6 +1145,7 @@
             jokers: { fifty: true, double: true }
           };
 
+          let savedToCloud = false;
           if (sb) {
             try {
               await ensureRoom(enteredPin);
@@ -1135,14 +1159,18 @@
               });
               if (error) {
                 console.warn(error);
-                return showToast('Kon niet opslaan in Supabase: ' + error.message, true);
+                showToast('Supabase fout (' + error.message + ') — lokaal toegevoegd!', true);
+              } else {
+                savedToCloud = true;
+                state.pin = enteredPin;
+                await fetchTeamsForPin(enteredPin);
               }
-              state.pin = enteredPin;
-              await fetchTeamsForPin(enteredPin);
             } catch (e) {
-              return showToast('Verbindingsfout met Supabase.', true);
+              showToast('Supabase onbereikbaar — lokaal toegevoegd!', true);
             }
-          } else {
+          }
+
+          if (!savedToCloud) {
             state.teams.push(newTeam);
           }
 
@@ -1151,7 +1179,9 @@
           memberInput.value = '';
           SFX.join();
           renderAll();
-          showToast(`Gelukt! "${name}" staat nu bij de host in beeld!`);
+          if (savedToCloud) {
+            showToast(`Gelukt! "${name}" staat nu bij de host in beeld!`);
+          }
         });
 
         async function addMember() {
