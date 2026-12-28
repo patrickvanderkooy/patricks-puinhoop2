@@ -493,6 +493,26 @@
         </aside>
       </div>
     </section>
+    <section id="viewHome" class="card" style="max-width:680px; margin:12px auto 0; text-align:center; padding:28px 22px;">
+      <span class="badge" style="margin-bottom:10px;">Kies wat je wilt doen</span>
+      <h2 style="font-size:1.5rem; margin-bottom:20px;">Welkom bij Patrick's Puinhoop!</h2>
+      <div class="grid-2" style="gap:16px;">
+        <button id="homeLiveBtn" class="btn btn-success" style="padding:26px 18px; font-size:1.15rem; border-radius:16px;">
+          <div style="font-size:2rem; margin-bottom:6px;">🎬</div>
+          <div><strong>Ik ben Host</strong></div>
+          <div style="font-size:0.82rem; font-weight:500; opacity:0.9; margin-top:4px;">Open de lobby &amp; start de quiz</div>
+        </button>
+        <button id="homePlayerBtn" class="btn btn-primary" style="padding:26px 18px; font-size:1.15rem; border-radius:16px;">
+          <div style="font-size:2rem; margin-bottom:6px;">👥</div>
+          <div><strong>Ik ben Deelnemer</strong></div>
+          <div style="font-size:0.82rem; font-weight:500; opacity:0.9; margin-top:4px;">Vul spelcode &amp; teamnaam in</div>
+        </button>
+      </div>
+      <div style="margin-top:16px;">
+        <button id="homeAdminBtn" class="btn btn-ghost" style="font-size:0.88rem; padding:9px 16px;">🛠️ Vragen bekijken / aanpassen (Beheerder)</button>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -648,6 +668,20 @@
       }
 
       let roomChannel = null;
+      let lobbyPollTimer = null;
+
+      function startLobbyPolling() {
+        clearInterval(lobbyPollTimer);
+        if (!sb) return;
+        lobbyPollTimer = setInterval(() => {
+          if (state.view === 'lobby') {
+            fetchTeamsForPin(state.pin);
+          } else {
+            clearInterval(lobbyPollTimer);
+          }
+        }, 3000);
+      }
+
       function subscribeToRoom(pin) {
         if (!sb || !pin) return;
         if (roomChannel) {
@@ -750,6 +784,11 @@
           if (el) el.classList.toggle('hidden', name.toLowerCase() !== v);
         });
         if (v !== 'live') clearInterval(timerId);
+        if (v === 'lobby') {
+          startLobbyPolling();
+        } else {
+          clearInterval(lobbyPollTimer);
+        }
         renderAll();
       }
 
@@ -1085,18 +1124,15 @@
           renderAdmin();
         });
 
-        on('editAltQuestion', 'change', (e) => {
-          const val = e.target.value;
-          if (val === '') return;
-          const q = state.questions[state.adminIndex];
-          if (!q) return;
-          const alts = ALT_QUESTIONS[q.round] || ALT_QUESTIONS.Algemeen;
-          const alt = alts[Number(val)];
-          if (!alt) return;
-          document.getElementById('editPrompt').value = alt.prompt;
-          [0, 1, 2, 3].forEach((i) => {
-            document.getElementById('editOpt' + i).value = alt.options[i] || '';
-          });
+        on('adminRoundTabs', 'click', (e) => {
+          const btn = e.target.closest('[data-round-tab]');
+          if (!btn) return;
+          state.adminFilterRound = btn.dataset.roundTab;
+          const indices = getFilteredAdminIndices();
+          if (indices.length) state.adminIndex = indices[0];
+          SFX.click();
+          renderAdmin();
+        });
           document.getElementById('editCorrect').value = String(alt.correctIndex);
           SFX.click();
           showToast('Alternatieve vraag ingevuld — klik op "Vraag opslaan".');
